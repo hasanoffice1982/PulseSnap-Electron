@@ -50,3 +50,10 @@ electron-builder mac dmg / win NSIS.
 - **Backend URL** (not a secret): set repo *variable* `PULSESNAP_API_URL` (Settings → Secrets and variables → Actions → Variables); baked into `dist/build-config.json`. Runtime override: env `PULSESNAP_API_URL`, or `{ "apiUrl": "https://..." }` in the app's `userData/config.json`.
 - **Unsigned builds**: macOS Gatekeeper blocks them on first open (right-click → Open, or `xattr -dr com.apple.quarantine /Applications/PulseSnap.app`); proper distribution needs an Apple Developer ID + notarization. Windows SmartScreen shows "unknown publisher" (More info → Run anyway); fix needs a code-signing certificate.
 - Release: `git tag v0.1.0 && git push origin v0.1.0`.
+
+## Updates (no re-download of installers)
+- **Release**: `git tag v0.2.0 && git push origin v0.2.0` → CI builds mac arm64/x64 + Windows, sets the app version from the tag, and publishes a GitHub Release (tags with `-`, e.g. `v0.2.0-rc.1`, are marked pre-release). Windows assets include `latest.yml`.
+- **Windows (unsigned NSIS)**: `electron-updater` checks ~1 min after start, then daily; downloads in the background; tray shows "Restart to update" (also installs on quit). Never opens a window by itself.
+- **macOS**: builds are ad-hoc signed (no Developer ID), so macOS refuses silent auto-install. The app checks the GitHub Releases API (same schedule), the tray/window show "Update available – download"; the button downloads the dmg to ~/Downloads and opens it: drag PulseSnap to Applications and reopen. Full macOS auto-update needs an Apple Developer ID + notarization (US$99/yr); then switch the mac path to `electron-updater` too.
+- Tray item and window button: **Check for updates**. Pre-release builds also see pre-releases; set `PULSESNAP_UPDATE_PRERELEASE=1` to test.
+- Many changes need no release at all: capture mode/interval, idle threshold, retention, image width/quality and the display time zone are read from the server (TrackerConfig) every 5 minutes.
