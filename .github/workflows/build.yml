@@ -1,0 +1,47 @@
+name: Build installers
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: macos-latest,      name: mac-arm64, args: '--mac --arm64' }
+          - { os: macos-15-intel,    name: mac-x64,   args: '--mac --x64' }
+          - { os: windows-latest,    name: win-x64,   args: '--win --x64' }
+    runs-on: ${{ matrix.os }}
+    env:
+      # Backend URL is a repo *variable* (Settings > Secrets and variables > Actions > Variables), not a secret.
+      PULSESNAP_API_URL: ${{ vars.PULSESNAP_API_URL }}
+      CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm install
+      - run: npm run build
+      - run: npx electron-builder ${{ matrix.args }} --publish never
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PulseSnap-${{ matrix.name }}
+          path: |
+            release/*.dmg
+            release/*.zip
+            release/*.exe
+          if-no-files-found: error
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { path: artifacts, merge-multiple: true }
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: artifacts/*
+          generate_release_notes: true

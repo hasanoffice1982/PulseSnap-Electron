@@ -44,3 +44,9 @@ Persistent queue, 30 s batch flush, backoff.
 ## F11 — Packaging
 electron-builder mac dmg / win NSIS.
 **Gate:** install built app on macOS and Windows; run full `04_QA_VISUAL_CHECKLIST.md`.
+
+## CI builds (GitHub Actions)
+`.github/workflows/build.yml` builds on tag push (`v*`) or manual run: macOS arm64 + x64 (`dmg`, `zip`) and Windows x64 (NSIS `exe`), uploaded as workflow artifacts and, for tags, attached to a GitHub Release. Native runners are used per arch because `sharp` ships per-arch binaries.
+- **Backend URL** (not a secret): set repo *variable* `PULSESNAP_API_URL` (Settings → Secrets and variables → Actions → Variables); baked into `dist/build-config.json`. Runtime override: env `PULSESNAP_API_URL`, or `{ "apiUrl": "https://..." }` in the app's `userData/config.json`.
+- **Unsigned builds**: macOS Gatekeeper blocks them on first open (right-click → Open, or `xattr -dr com.apple.quarantine /Applications/PulseSnap.app`); proper distribution needs an Apple Developer ID + notarization. Windows SmartScreen shows "unknown publisher" (More info → Run anyway); fix needs a code-signing certificate.
+- Release: `git tag v0.1.0 && git push origin v0.1.0`.

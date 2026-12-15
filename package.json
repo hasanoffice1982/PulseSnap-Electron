@@ -4,10 +4,10 @@
   "private": true,
   "main": "dist/main/main.js",
   "scripts": {
-    "build": "tsc -p tsconfig.json && node scripts/copy-assets.js",
+    "build": "tsc -p tsconfig.json && node scripts/copy-assets.js && node scripts/write-build-config.js",
     "dev": "npm run build && electron .",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "dist": "npm run build && electron-builder"
+    "dist": "npm run build && electron-builder --publish never"
   },
   "dependencies": {
     "sharp": "^0.33.5"
@@ -30,18 +30,18 @@
       "category": "public.app-category.productivity",
       "target": [
         {
-          "target": "dmg",
-          "arch": [
-            "x64",
-            "arm64"
-          ]
+          "target": "dmg"
+        },
+        {
+          "target": "zip"
         }
       ],
       "icon": "assets/icon.png",
       "extendInfo": {
         "NSScreenCaptureUsageDescription": "PulseSnap captures your screen to verify work hours.",
         "LSUIElement": false
-      }
+      },
+      "identity": null
     },
     "win": {
       "target": "nsis",
@@ -50,6 +50,14 @@
     "nsis": {
       "oneClick": false,
       "perMachine": false
+    },
+    "artifactName": "${productName}-${version}-${os}-${arch}.${ext}",
+    "asarUnpack": [
+      "**/node_modules/sharp/**",
+      "**/node_modules/@img/**"
+    ],
+    "directories": {
+      "output": "release"
     }
   }
 }

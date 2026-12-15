@@ -1,3 +1,4 @@
+import { app } from 'electron';
 import * as fs from 'fs';
 import * as path from 'path';
 
@@ -14,7 +15,13 @@ function loadDotEnv(): Record<string, string> {
 
 const env = { ...loadDotEnv(), ...process.env } as Record<string, string | undefined>;
 
-export const API_URL = (env.PULSESNAP_API_URL || 'http://127.0.0.1:8000').replace(/\/+$/, '');
+function readJson(file: string): { apiUrl?: string } {
+  try { return JSON.parse(fs.readFileSync(file, 'utf8')); } catch { return {}; }
+}
+// Priority: env var > user override (userData/config.json) > baked build-time URL > localhost.
+const buildUrl = readJson(path.join(__dirname, '..', 'build-config.json')).apiUrl;
+const userUrl = readJson(path.join(app.getPath('userData'), 'config.json')).apiUrl;
+export const API_URL = (env.PULSESNAP_API_URL || userUrl || buildUrl || 'http://127.0.0.1:8000').replace(/\/+$/, '');
 export const CONFIG_REFRESH_MS = 5 * 60 * 1000;
 export const BATCH_FLUSH_MS = 30 * 1000;
 export const BATCH_MAX = 100;
