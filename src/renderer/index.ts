@@ -15,8 +15,8 @@
     const btn = $('updbtn') as HTMLButtonElement;
     const v = u.version ? ' v' + u.version : '';
     const map: Record<string, [string, string, boolean]> = {
-      idle: ['', tx('update_check_btn'), false], none: [tx('update_up_to_date'), tx('update_check_btn'), false],
-      checking: [tx('update_checking'), tx('update_check_btn'), true], error: [tx('update_failed'), tx('update_retry'), false],
+      idle: ['', tx('update_check_btn'), false], none: [u.message === 'no-release' ? tx('update_no_release') : tx('update_up_to_date'), tx('update_check_btn'), false],
+      checking: [tx('update_checking'), tx('update_check_btn'), true], error: [u.message ? `${tx('update_failed')} (${u.message})` : tx('update_failed'), tx('update_retry'), false],
       available: [tx('update_available', { v }), tx('update_download'), false], downloading: [tx('update_downloading', { v }), tx('update_downloading_btn'), true],
       downloaded: [mac ? tx('update_downloaded_mac') : tx('update_ready', { v }), mac ? tx('update_open_installer') : tx('update_restart_btn'), false],
     };
@@ -33,6 +33,7 @@
     const p = ($('updbtn') as HTMLElement).dataset.phase;
     if (p === 'available' || p === 'downloaded') void window.pulsesnap.applyUpdate(); else void window.pulsesnap.checkUpdate();
   });
+  $('logs').addEventListener('click', () => window.pulsesnap.openLogs());
   $('signout').addEventListener('click', () => window.pulsesnap.logout());
   $('quit').addEventListener('click', () => window.pulsesnap.quit());
 })();

@@ -12,18 +12,21 @@ import { createSecureWindow } from './windows';
 import { allTexts, setServerTexts, setTextVars, t, textEvents } from './texts';
 import type { RemoteConfig } from './api';
 import { grabPrimaryScreen } from './capture';
+import { initLog, openLogFolder, write as logWrite } from './log';
 import { applyUpdate, checkForUpdates, getUpdate, onUpdate, startUpdateChecks } from './updater';
 
 if (DEBUG_PORT) app.commandLine.appendSwitch('remote-debugging-port', DEBUG_PORT);
 if (!app.requestSingleInstanceLock()) app.quit();
 
-const launchedHidden = process.argv.includes('--hidden') || (app.getLoginItemSettings().wasOpenedAtLogin ?? false);
+const launchedHidden = process.argv.includes('--hidden') || (app.getLoginItemSettings({ args: ['--hidden'] }).wasOpenedAtLogin ?? false);
 let win: BrowserWindow | null = null;
 let winFile = '';
 let engineStarted = false;
 
 /** Apply a fetched config: scheduler settings + server-editable texts (cached for offline starts). */
+let lastConsentVersion = '1';
 function applyConfig(cfg: RemoteConfig): void {
+  lastConsentVersion = cfg.consent_version;
   setConfig(cfg);
   setTextVars({
     interval: cfg.capture_mode === 'random' ? `${cfg.random_min_sec}–${cfg.random_max_sec}` : cfg.fixed_interval_sec,
@@ -47,14 +50,18 @@ function closeFlowWindow() {
   if (win && !win.isDestroyed() && winFile !== 'index.html') { win.destroy(); win = null; winFile = ''; }
 }
 
-const autostartOn = () => app.getLoginItemSettings().openAtLogin;
+// Windows stores the command line in the Run key and only reports openAtLogin=true when asked with the SAME args.
+const autostartOn = () => app.getLoginItemSettings({ args: ['--hidden'] }).openAtLogin;
 function setAutostart(v: boolean): boolean {
-  app.setLoginItemSettings({ openAtLogin: v, openAsHidden: true, args: v ? ['--hidden'] : [] });
-  return autostartOn();
+  app.setLoginItemSettings({ openAtLogin: v, openAsHidden: true, args: ['--hidden'] });
+  const on = autostartOn();
+  logWrite('INFO', `autostart set=${v} now=${on}`);
+  return on;
 }
 
 /** Decide which screen the user needs next; start capture engine only when everything is satisfied. */
 async function route(silent = false, openMain = false): Promise<void> {
+  logWrite('INFO', `route silent=${silent} openMain=${openMain} hasToken=${!!getToken()}`);
   state.set({ authed: !!getToken() });
   // Login-launch (hidden): never pop a window; the tray status shows what is missing instead.
   const quiet = silent && launchedHidden;
@@ -93,12 +100,14 @@ function startEngine() {
 }
 
 app.whenReady().then(async () => {
+  initLog();
   setServerTexts(read().texts); // offline-first: last known server texts
   // Branding for the sign-in screen (before any token exists); best-effort.
   void getPublicTexts().then((r) => { setServerTexts(r.texts); write({ texts: r.texts }); }).catch(() => undefined);
   textEvents.on('changed', () => BrowserWindow.getAllWindows().forEach((w) => { w.setTitle(t('app_name')); w.webContents.send('texts:changed'); }));
   ipcMain.handle('texts:get', () => allTexts());
   initTray({
+    openLogs: openLogFolder,
     togglePause: () => { const v = !state.s.paused; write({ paused: v }); state.set({ paused: v }); if (!v) captureNow(); },
     toggleAutostart: () => { setAutostart(!autostartOn()); },
     isAutostart: autostartOn,
@@ -116,7 +125,7 @@ app.whenReady().then(async () => {
     try {
       const r = await login(a.username, a.password);
       setToken(r.token); write({ username: r.username, userId: r.user_id });
-      void route();
+      void route(false, true); // setup flow: end on the settings window so the user sees it worked
       return { ok: true };
     } catch (e) {
       const host = new URL(API_URL).host;
@@ -128,10 +137,11 @@ app.whenReady().then(async () => {
   ipcMain.handle('auth:logout', () => signOut());
   ipcMain.handle('consent:get', () => ({ version: read().consentVersion, accepted: !!read().consentAcceptedAt }));
   ipcMain.handle('consent:accept', async () => {
-    const cfg = await fetchConfig();
-    write({ consentAcceptedAt: new Date().toISOString(), consentVersion: cfg.consent_version });
+    let version = lastConsentVersion;
+    try { version = (await fetchConfig()).consent_version; } catch (e) { logWrite('WARN', 'consent: config fetch failed, using last known version', (e as Error).message); }
+    write({ consentAcceptedAt: new Date().toISOString(), consentVersion: version });
     state.set({ consent: true });
-    void route();
+    void route(false, true);
   });
   ipcMain.handle('consent:decline', () => { app.quit(); });
   ipcMain.handle('permission:open-settings', () => openScreenSettings());
@@ -153,6 +163,7 @@ app.whenReady().then(async () => {
   onUpdate((u) => BrowserWindow.getAllWindows().forEach((w) => w.webContents.send('update:changed', { ...u, current: app.getVersion() })));
   startUpdateChecks();
   ipcMain.handle('app:quit', () => app.quit());
+  ipcMain.handle('app:open-logs', () => openLogFolder());
 
   await route(true);
 });

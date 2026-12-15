@@ -13,6 +13,7 @@ export interface TrayActions {
   signOut(): void;
   checkUpdates(): void;
   applyUpdate(): void;
+  openLogs(): void;
 }
 
 function icon(): Electron.NativeImage {
@@ -37,20 +38,29 @@ function updateItems(u: string | null, a: TrayActions): Electron.MenuItemConstru
 export function initTray(actions: TrayActions): Tray {
   tray = new Tray(icon());
   tray.setToolTip(t('app_name'));
+  const win = process.platform === 'win32' || !!process.env.PULSESNAP_SIM_WIN;
   // Single click -> small menu only (after a short wait to rule out a double-click);
   // double-click -> open the window. No setContextMenu: it would swallow click/double-click events on macOS.
   let menu: Electron.Menu | null = null;
   let clickTimer: NodeJS.Timeout | null = null;
   const popUp = () => { if (menu) tray!.popUpContextMenu(menu); };
-  tray.on('click', () => {
-    if (clickTimer) clearTimeout(clickTimer);
-    clickTimer = setTimeout(() => { clickTimer = null; popUp(); }, 300);
-  });
-  tray.on('double-click', () => {
-    if (clickTimer) { clearTimeout(clickTimer); clickTimer = null; }
-    actions.openSettings();
-  });
-  tray.on('right-click', popUp);
+  if (win) {
+    // Windows convention: left click (or double click) opens the window, right click opens the menu.
+    // The macOS "click waits for a possible double-click" timer is too slow for the Windows double-click interval.
+    tray.on('click', () => actions.openSettings());
+    tray.on('double-click', () => actions.openSettings());
+    tray.on('right-click', popUp);
+  } else {
+    tray.on('click', () => {
+      if (clickTimer) clearTimeout(clickTimer);
+      clickTimer = setTimeout(() => { clickTimer = null; popUp(); }, 300);
+    });
+    tray.on('double-click', () => {
+      if (clickTimer) { clearTimeout(clickTimer); clickTimer = null; }
+      actions.openSettings();
+    });
+    tray.on('right-click', popUp);
+  }
   const render = () => {
     const s = state.snapshot();
     tray!.setToolTip(`${t('app_name')} – ${s.label}`);
@@ -63,6 +73,7 @@ export function initTray(actions: TrayActions): Tray {
       ...updateItems(s.update, actions),
       { label: t('menu_start_at_login'), type: 'checkbox', checked: actions.isAutostart(), click: actions.toggleAutostart },
       { type: 'separator' },
+      { label: t('menu_open_logs'), click: actions.openLogs },
       { label: t('menu_quit'), click: () => app.quit() },
     ]);
   };

@@ -4,6 +4,7 @@ import * as path from 'path';
 import { pipeline } from 'stream/promises';
 import { Readable } from 'stream';
 import { state } from './state';
+import { write as logWrite } from './log';
 
 const OWNER = 'hasanoffice1982';
 const REPO = 'PulseSnap-Electron';
@@ -17,7 +18,7 @@ let downloadedFile: string | null = null;
 let macAsset: { name: string; url: string } | null = null;
 const listeners = new Set<(u: UpdateState) => void>();
 
-const set = (u: UpdateState) => { cur = u; state.set({ update: u.phase === 'idle' || u.phase === 'none' ? null : u.phase }); listeners.forEach((l) => l(u)); };
+const set = (u: UpdateState) => { cur = u; logWrite('INFO', `update ${u.phase} ${u.version || ''} ${u.message || ''}`); state.set({ update: u.phase === 'idle' || u.phase === 'none' ? null : u.phase }); listeners.forEach((l) => l(u)); };
 export const onUpdate = (l: (u: UpdateState) => void) => { listeners.add(l); };
 export const getUpdate = () => cur;
 
@@ -79,8 +80,15 @@ function winUpdater(): Au {
   au.on('update-not-available', () => set({ phase: 'none' }));
   au.on('update-available', (i) => set({ phase: 'downloading', version: i.version }));
   au.on('update-downloaded', (i) => set({ phase: 'downloaded', version: i.version }));
-  au.on('error', (e) => set({ phase: 'error', message: e?.message }));
+  au.on('error', (e) => set(failure(e)));
   return au;
+}
+
+/** A missing release/latest.yml is not a failure for the user: nothing has been published yet. */
+function failure(e: unknown): UpdateState {
+  const m = (e as Error)?.message || String(e);
+  if (/404|Cannot find latest|Unable to find latest|No published versions/i.test(m)) return { phase: 'none', message: 'no-release' };
+  return { phase: 'error', message: m.split('\n')[0].slice(0, 160) };
 }
 
 export async function checkForUpdates(): Promise<UpdateState> {
@@ -91,7 +99,7 @@ export async function checkForUpdates(): Promise<UpdateState> {
     if (process.platform === 'darwin') await checkMac();
     else await winUpdater().checkForUpdates();
   } catch (e) {
-    set({ phase: 'error', message: (e as Error).message });
+    set(failure(e));
   }
   return cur;
 }
@@ -103,10 +111,10 @@ export async function applyUpdate(): Promise<void> {
       if (cur.phase === 'available') await downloadMac();
       else if (cur.phase === 'downloaded' && downloadedFile) void shell.openPath(downloadedFile);
     } else if (cur.phase === 'downloaded') {
-      winUpdater().quitAndInstall(false, true);
+      winUpdater().quitAndInstall(true, true); // silent: the installer is per-user, no wizard; relaunch after
     }
   } catch (e) {
-    set({ phase: 'error', message: (e as Error).message });
+    set(failure(e));
   }
 }
 
