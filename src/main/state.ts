@@ -10,12 +10,13 @@ export interface AppState {
   online: boolean;
   queued: number;
   lastCapture: string | null;
+  update: string | null;
 }
 
 class Store extends EventEmitter {
   s: AppState = {
     authed: false, consent: false, permission: 'unknown', paused: false,
-    idle: false, locked: false, online: true, queued: 0, lastCapture: null,
+    idle: false, locked: false, online: true, queued: 0, lastCapture: null, update: null,
   };
 
   set(patch: Partial<AppState>): void {

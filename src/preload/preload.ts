@@ -19,5 +19,13 @@ contextBridge.exposeInMainWorld('pulsesnap', {
   getSettings: () => ipcRenderer.invoke('settings:get'),
   setAutostart: (v: boolean) => ipcRenderer.invoke('settings:set-autostart', v),
   setPaused: (v: boolean) => ipcRenderer.invoke('settings:set-paused', v),
+  getUpdate: () => ipcRenderer.invoke('update:get'),
+  checkUpdate: () => ipcRenderer.invoke('update:check'),
+  applyUpdate: () => ipcRenderer.invoke('update:apply'),
+  onUpdate: (cb: (u: unknown) => void) => {
+    const h = (_e: unknown, u: unknown) => cb(u);
+    ipcRenderer.on('update:changed', h);
+    return () => ipcRenderer.removeListener('update:changed', h);
+  },
   quit: () => ipcRenderer.invoke('app:quit'),
 });

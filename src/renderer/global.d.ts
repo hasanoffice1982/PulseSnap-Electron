@@ -12,6 +12,10 @@ interface PulseSnapApi {
   getSettings(): Promise<{ autostart: boolean; paused: boolean }>;
   setAutostart(v: boolean): Promise<boolean>;
   setPaused(v: boolean): Promise<boolean>;
+  getUpdate(): Promise<any>;
+  checkUpdate(): Promise<any>;
+  applyUpdate(): Promise<void>;
+  onUpdate(cb: (u: any) => void): () => void;
   quit(): Promise<void>;
 }
 interface Window { pulsesnap: PulseSnapApi }

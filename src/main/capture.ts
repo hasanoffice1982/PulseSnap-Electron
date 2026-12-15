@@ -48,8 +48,12 @@ export async function grabPrimaryScreen(): Promise<Buffer> {
   }
   const d = screen.getPrimaryDisplay();
   const size = { width: Math.round(d.size.width * d.scaleFactor), height: Math.round(d.size.height * d.scaleFactor) };
-  const sources = await desktopCapturer.getSources({ types: ['screen'], thumbnailSize: size });
-  const src = sources.find((s) => s.display_id === String(d.id)) || sources[0];
-  if (!src || src.thumbnail.isEmpty()) throw new Error('Screen capture returned no image (permission?)');
-  return src.thumbnail.toPNG();
+  // desktopCapturer sometimes returns an empty thumbnail on the first call (warm-up); retry briefly before failing.
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const sources = await desktopCapturer.getSources({ types: ['screen'], thumbnailSize: size });
+    const src = sources.find((s) => s.display_id === String(d.id)) || sources[0];
+    if (src && !src.thumbnail.isEmpty()) return src.thumbnail.toPNG();
+    await new Promise((r) => setTimeout(r, 700));
+  }
+  throw new Error('Screen capture returned no image (permission?)');
 }

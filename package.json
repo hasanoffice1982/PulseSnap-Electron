@@ -10,6 +10,7 @@
     "dist": "npm run build && electron-builder --publish never"
   },
   "dependencies": {
+    "electron-updater": "^6.8.11",
     "sharp": "^0.33.5"
   },
   "devDependencies": {
@@ -58,6 +59,14 @@
     ],
     "directories": {
       "output": "release"
-    }
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "hasanoffice1982",
+        "repo": "PulseSnap-Electron",
+        "releaseType": "release"
+      }
+    ]
   }
 }

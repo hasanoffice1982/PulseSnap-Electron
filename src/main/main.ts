@@ -9,6 +9,7 @@ import { getToken, read, setToken, write } from './store';
 import { state } from './state';
 import { initTray } from './tray';
 import { createSecureWindow } from './windows';
+import { applyUpdate, checkForUpdates, getUpdate, onUpdate, startUpdateChecks } from './updater';
 
 if (DEBUG_PORT) app.commandLine.appendSwitch('remote-debugging-port', DEBUG_PORT);
 if (!app.requestSingleInstanceLock()) app.quit();
@@ -84,6 +85,8 @@ app.whenReady().then(async () => {
     toggleAutostart: () => { setAutostart(!autostartOn()); },
     isAutostart: autostartOn,
     openSettings: () => { void route(false, true); },
+    checkUpdates: () => { void checkForUpdates(); },
+    applyUpdate: () => { void applyUpdate(); },
     signOut: signOut,
   });
 
@@ -118,6 +121,11 @@ app.whenReady().then(async () => {
   ipcMain.handle('settings:get', () => ({ autostart: autostartOn(), paused: !!read().paused }));
   ipcMain.handle('settings:set-autostart', (_e, v: unknown) => setAutostart(v === true));
   ipcMain.handle('settings:set-paused', (_e, v: unknown) => { write({ paused: v === true }); state.set({ paused: v === true }); return v === true; });
+  ipcMain.handle('update:get', () => ({ ...getUpdate(), version: getUpdate().version, current: app.getVersion() }));
+  ipcMain.handle('update:check', () => checkForUpdates());
+  ipcMain.handle('update:apply', () => applyUpdate());
+  onUpdate((u) => BrowserWindow.getAllWindows().forEach((w) => w.webContents.send('update:changed', { ...u, current: app.getVersion() })));
+  startUpdateChecks();
   ipcMain.handle('app:quit', () => app.quit());
 
   await route(true);

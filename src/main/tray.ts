@@ -10,6 +10,8 @@ export interface TrayActions {
   isAutostart(): boolean;
   openSettings(): void;
   signOut(): void;
+  checkUpdates(): void;
+  applyUpdate(): void;
 }
 
 function icon(): Electron.NativeImage {
@@ -20,6 +22,15 @@ function icon(): Electron.NativeImage {
     return img;
   }
   return nativeImage.createFromPath(path.join(dir, 'tray.png'));
+}
+
+function updateItems(u: string | null, a: TrayActions): Electron.MenuItemConstructorOptions[] {
+  const mac = process.platform === 'darwin';
+  if (u === 'available') return [{ label: 'Update available – download', click: a.applyUpdate }];
+  if (u === 'downloading') return [{ label: 'Downloading update…', enabled: false }];
+  if (u === 'downloaded') return [{ label: mac ? 'Update downloaded – open installer' : 'Restart to update', click: a.applyUpdate }];
+  if (u === 'checking') return [{ label: 'Checking for updates…', enabled: false }];
+  return [{ label: u === 'error' ? 'Update check failed – retry' : 'Check for updates', click: a.checkUpdates }];
 }
 
 export function initTray(actions: TrayActions): Tray {
@@ -48,6 +59,7 @@ export function initTray(actions: TrayActions): Tray {
       { type: 'separator' },
       { label: 'Open PulseSnap…', click: actions.openSettings },
       { label: s.paused ? 'Resume capturing' : 'Pause capturing', enabled: s.authed && s.consent, click: actions.togglePause },
+      ...updateItems(s.update, actions),
       { label: 'Start at login', type: 'checkbox', checked: actions.isAutostart(), click: actions.toggleAutostart },
       { type: 'separator' },
       { label: 'Quit PulseSnap', click: () => app.quit() },
