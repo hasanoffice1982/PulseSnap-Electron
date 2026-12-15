@@ -8,3 +8,5 @@ document.getElementById('f')!.addEventListener('submit', async (e) => {
   );
   if (!r.ok) err.textContent = r.error || 'Sign-in failed';
 });
+
+window.pulsesnap.serverHost().then((h) => { document.getElementById('srv')!.textContent = 'Server: ' + h; });

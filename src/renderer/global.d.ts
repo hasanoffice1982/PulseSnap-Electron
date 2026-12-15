@@ -1,6 +1,7 @@
 interface PulseSnapApi {
   getStatus(): Promise<any>;
   onStatus(cb: (s: any) => void): () => void;
+  serverHost(): Promise<string>;
   login(username: string, password: string): Promise<{ ok: boolean; error?: string }>;
   logout(): Promise<void>;
   getConsent(): Promise<{ version: string; accepted: boolean }>;

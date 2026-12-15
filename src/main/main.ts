@@ -1,6 +1,6 @@
 import { app, BrowserWindow, ipcMain } from 'electron';
 import { ApiError, getConfig as fetchConfig, login } from './api';
-import { CONFIG_REFRESH_MS, DEBUG_PORT } from './config';
+import { API_URL, CONFIG_REFRESH_MS, DEBUG_PORT } from './config';
 import { startIdleWatch } from './idle';
 import { flush, startQueue } from './queue';
 import { openScreenSettings, refreshPermission } from './permission';
@@ -84,9 +84,12 @@ app.whenReady().then(async () => {
       void route();
       return { ok: true };
     } catch (e) {
-      return { ok: false, error: e instanceof ApiError ? (e.status === 429 ? 'Too many attempts. Try again later.' : e.message) : 'Cannot reach server' };
+      const host = new URL(API_URL).host;
+      if (e instanceof ApiError) return { ok: false, error: e.status === 429 ? 'Too many attempts. Try again later.' : e.status >= 500 ? `Server error (${e.status}) at ${host}.` : `${e.message} (server: ${host})` };
+      return { ok: false, error: `Cannot reach ${host}. Check your internet connection or server URL.` };
     }
   });
+  ipcMain.handle('server:get', () => new URL(API_URL).host);
   ipcMain.handle('auth:logout', () => signOut());
   ipcMain.handle('consent:get', () => ({ version: read().consentVersion, accepted: !!read().consentAcceptedAt }));
   ipcMain.handle('consent:accept', async () => {

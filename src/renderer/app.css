@@ -7,3 +7,4 @@ button{padding:8px 16px;font-size:14px;margin:12px 8px 0 0;cursor:pointer}
 button.primary{background:#2563eb;color:#fff;border:0;border-radius:6px}
 .err{color:#dc2626;min-height:1.2em;font-size:13px}
 ul{padding-left:20px}
+.hint{color:#6b7280;font-size:12px;margin-top:10px}
