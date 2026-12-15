@@ -9,6 +9,7 @@ import { getToken, read, setToken, write } from './store';
 import { state } from './state';
 import { initTray } from './tray';
 import { createSecureWindow } from './windows';
+import { grabPrimaryScreen } from './capture';
 import { applyUpdate, checkForUpdates, getUpdate, onUpdate, startUpdateChecks } from './updater';
 
 if (DEBUG_PORT) app.commandLine.appendSwitch('remote-debugging-port', DEBUG_PORT);
@@ -117,7 +118,15 @@ app.whenReady().then(async () => {
   });
   ipcMain.handle('consent:decline', () => { app.quit(); });
   ipcMain.handle('permission:open-settings', () => openScreenSettings());
-  ipcMain.handle('permission:recheck', () => { const p = refreshPermission(); if (p === 'granted') void route(); return p; });
+  ipcMain.handle('permission:recheck', async () => {
+    const p = refreshPermission();
+    if (p !== 'granted') return p;
+    // macOS can report "granted" while this running process still cannot capture until it restarts.
+    try { await grabPrimaryScreen(); } catch { return 'restart-needed'; }
+    void route();
+    return p;
+  });
+  ipcMain.handle('app:relaunch', () => { app.relaunch(); app.exit(0); });
   ipcMain.handle('settings:get', () => ({ autostart: autostartOn(), paused: !!read().paused }));
   ipcMain.handle('settings:set-autostart', (_e, v: unknown) => setAutostart(v === true));
   ipcMain.handle('settings:set-paused', (_e, v: unknown) => { write({ paused: v === true }); state.set({ paused: v === true }); return v === true; });

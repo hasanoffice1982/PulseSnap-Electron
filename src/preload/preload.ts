@@ -27,5 +27,6 @@ contextBridge.exposeInMainWorld('pulsesnap', {
     ipcRenderer.on('update:changed', h);
     return () => ipcRenderer.removeListener('update:changed', h);
   },
+  relaunch: () => ipcRenderer.invoke('app:relaunch'),
   quit: () => ipcRenderer.invoke('app:quit'),
 });

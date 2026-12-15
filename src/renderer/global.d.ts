@@ -16,6 +16,7 @@ interface PulseSnapApi {
   checkUpdate(): Promise<any>;
   applyUpdate(): Promise<void>;
   onUpdate(cb: (u: any) => void): () => void;
+  relaunch(): Promise<void>;
   quit(): Promise<void>;
 }
 interface Window { pulsesnap: PulseSnapApi }

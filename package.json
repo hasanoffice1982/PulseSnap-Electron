@@ -67,6 +67,7 @@
         "repo": "PulseSnap-Electron",
         "releaseType": "release"
       }
-    ]
+    ],
+    "afterPack": "scripts/after-pack.js"
   }
 }
