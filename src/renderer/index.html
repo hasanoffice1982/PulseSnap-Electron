@@ -1,7 +1,7 @@
 <!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; script-src 'self'"><link rel="stylesheet" href="app.css"><title>PulseSnap</title></head>
-<body><h1>PulseSnap</h1><p>Status: <b id="status">…</b></p>
-<label><input type="checkbox" id="autostart"> Start at login (launches silently in the background)</label>
-<label><input type="checkbox" id="paused"> Pause capturing</label>
-<p>Version <b id="ver"></b> · <span id="upd"></span> <button id="updbtn">Check for updates</button></p>
-<button id="signout">Sign out</button><button id="quit">Quit</button>
-<p class="err" id="sec"></p><script src="index.js"></script></body></html>
+<body><h1 data-t="window_heading"></h1><p><span data-t="window_status"></span> <b id="status">…</b></p>
+<label><input type="checkbox" id="autostart"> <span data-t="window_autostart"></span></label>
+<label><input type="checkbox" id="paused"> <span data-t="window_pause"></span></label>
+<p><span data-t="window_version"></span> <b id="ver"></b> · <span id="upd"></span> <button id="updbtn"></button></p>
+<button id="signout" data-t="window_signout"></button><button id="quit" data-t="window_quit"></button>
+<p class="err" id="sec"></p><script src="i18n.js"></script><script src="index.js"></script></body></html>

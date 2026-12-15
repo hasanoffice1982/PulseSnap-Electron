@@ -1,6 +1,7 @@
 import { app, Menu, nativeImage, Tray } from 'electron';
 import * as path from 'path';
 import { state } from './state';
+import { t, textEvents } from './texts';
 
 let tray: Tray | null = null;
 
@@ -26,16 +27,16 @@ function icon(): Electron.NativeImage {
 
 function updateItems(u: string | null, a: TrayActions): Electron.MenuItemConstructorOptions[] {
   const mac = process.platform === 'darwin';
-  if (u === 'available') return [{ label: 'Update available – download', click: a.applyUpdate }];
-  if (u === 'downloading') return [{ label: 'Downloading update…', enabled: false }];
-  if (u === 'downloaded') return [{ label: mac ? 'Update downloaded – open installer' : 'Restart to update', click: a.applyUpdate }];
-  if (u === 'checking') return [{ label: 'Checking for updates…', enabled: false }];
-  return [{ label: u === 'error' ? 'Update check failed – retry' : 'Check for updates', click: a.checkUpdates }];
+  if (u === 'available') return [{ label: t('menu_update_available'), click: a.applyUpdate }];
+  if (u === 'downloading') return [{ label: t('menu_update_downloading'), enabled: false }];
+  if (u === 'downloaded') return [{ label: mac ? t('menu_update_downloaded_mac') : t('menu_update_restart'), click: a.applyUpdate }];
+  if (u === 'checking') return [{ label: t('menu_update_checking'), enabled: false }];
+  return [{ label: u === 'error' ? t('menu_update_failed') : t('menu_check_updates'), click: a.checkUpdates }];
 }
 
 export function initTray(actions: TrayActions): Tray {
   tray = new Tray(icon());
-  tray.setToolTip('PulseSnap');
+  tray.setToolTip(t('app_name'));
   // Single click -> small menu only (after a short wait to rule out a double-click);
   // double-click -> open the window. No setContextMenu: it would swallow click/double-click events on macOS.
   let menu: Electron.Menu | null = null;
@@ -52,20 +53,21 @@ export function initTray(actions: TrayActions): Tray {
   tray.on('right-click', popUp);
   const render = () => {
     const s = state.snapshot();
-    tray!.setToolTip(`PulseSnap – ${s.label}`);
+    tray!.setToolTip(`${t('app_name')} – ${s.label}`);
     if (process.platform === 'darwin') tray!.setTitle('');
     menu = Menu.buildFromTemplate([
-      { label: `Status: ${s.label}`, enabled: false },
+      { label: t('menu_status', { status: s.label }), enabled: false },
       { type: 'separator' },
-      { label: 'Open PulseSnap…', click: actions.openSettings },
-      { label: s.paused ? 'Resume capturing' : 'Pause capturing', enabled: s.authed && s.consent, click: actions.togglePause },
+      { label: t('menu_open'), click: actions.openSettings },
+      { label: s.paused ? t('menu_resume') : t('menu_pause'), enabled: s.authed && s.consent, click: actions.togglePause },
       ...updateItems(s.update, actions),
-      { label: 'Start at login', type: 'checkbox', checked: actions.isAutostart(), click: actions.toggleAutostart },
+      { label: t('menu_start_at_login'), type: 'checkbox', checked: actions.isAutostart(), click: actions.toggleAutostart },
       { type: 'separator' },
-      { label: 'Quit PulseSnap', click: () => app.quit() },
+      { label: t('menu_quit'), click: () => app.quit() },
     ]);
   };
   state.on('changed', render);
+  textEvents.on('changed', () => { state.emit('changed', state.snapshot()); });
   render();
   return tray;
 }

@@ -9,6 +9,8 @@ import { getToken, read, setToken, write } from './store';
 import { state } from './state';
 import { initTray } from './tray';
 import { createSecureWindow } from './windows';
+import { allTexts, setServerTexts, setTextVars, t, textEvents } from './texts';
+import type { RemoteConfig } from './api';
 import { grabPrimaryScreen } from './capture';
 import { applyUpdate, checkForUpdates, getUpdate, onUpdate, startUpdateChecks } from './updater';
 
@@ -19,6 +21,16 @@ const launchedHidden = process.argv.includes('--hidden') || (app.getLoginItemSet
 let win: BrowserWindow | null = null;
 let winFile = '';
 let engineStarted = false;
+
+/** Apply a fetched config: scheduler settings + server-editable texts (cached for offline starts). */
+function applyConfig(cfg: RemoteConfig): void {
+  setConfig(cfg);
+  setTextVars({
+    interval: cfg.capture_mode === 'random' ? `${cfg.random_min_sec}–${cfg.random_max_sec}` : cfg.fixed_interval_sec,
+    retention: cfg.retention_days,
+  });
+  if (cfg.texts) { setServerTexts(cfg.texts); write({ texts: cfg.texts }); }
+}
 
 /** Show a window once per screen: re-requesting the same screen just focuses it (no destroy/recreate flicker). */
 function show(file: string, opts: Electron.BrowserWindowConstructorOptions = {}) {
@@ -49,7 +61,7 @@ async function route(silent = false, openMain = false): Promise<void> {
   if (!getToken()) return quiet ? undefined : show('login.html', { height: 380 });
   try {
     const cfg = await fetchConfig();
-    setConfig(cfg);
+    applyConfig(cfg);
     const p = read();
     const consentOk = !!p.consentAcceptedAt && p.consentVersion === cfg.consent_version;
     state.set({ consent: consentOk, online: true });
@@ -75,12 +87,15 @@ function startEngine() {
   state.set({ paused: !!read().paused });
   startScheduler(); startIdleWatch(); startQueue();
   setInterval(async () => {
-    try { setConfig(await fetchConfig()); } catch { /* keep last config */ }
+    try { applyConfig(await fetchConfig()); } catch { /* keep last config */ }
   }, CONFIG_REFRESH_MS);
   captureNow();
 }
 
 app.whenReady().then(async () => {
+  setServerTexts(read().texts); // offline-first: last known server texts
+  textEvents.on('changed', () => BrowserWindow.getAllWindows().forEach((w) => { w.setTitle(t('app_name')); w.webContents.send('texts:changed'); }));
+  ipcMain.handle('texts:get', () => allTexts());
   initTray({
     togglePause: () => { const v = !state.s.paused; write({ paused: v }); state.set({ paused: v }); if (!v) captureNow(); },
     toggleAutostart: () => { setAutostart(!autostartOn()); },

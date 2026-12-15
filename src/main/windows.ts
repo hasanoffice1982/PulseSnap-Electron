@@ -1,5 +1,6 @@
 import { BrowserWindow, shell } from 'electron';
 import * as path from 'path';
+import { t } from './texts';
 
 const preload = path.join(__dirname, '..', 'preload', 'preload.js');
 const renderer = (f: string) => path.join(__dirname, '..', 'renderer', f);
@@ -14,7 +15,7 @@ export function createSecureWindow(file: string, opts: Electron.BrowserWindowCon
     minimizable: false,
     maximizable: false,
     autoHideMenuBar: true,
-    title: 'PulseSnap',
+    title: t('app_name'),
     webPreferences: {
       preload,
       contextIsolation: true,
@@ -25,6 +26,7 @@ export function createSecureWindow(file: string, opts: Electron.BrowserWindowCon
     },
     ...opts,
   });
+  win.on('page-title-updated', (e) => e.preventDefault()); // title comes from the server-editable app name
   win.webContents.on('will-navigate', (e) => e.preventDefault());
   win.webContents.setWindowOpenHandler(({ url }) => {
     if (/^https:\/\//.test(url)) void shell.openExternal(url);

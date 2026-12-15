@@ -8,6 +8,8 @@ contextBridge.exposeInMainWorld('pulsesnap', {
     ipcRenderer.on('status:changed', h);
     return () => ipcRenderer.removeListener('status:changed', h);
   },
+  getTexts: () => ipcRenderer.invoke('texts:get'),
+  onTextsChanged: (cb: () => void) => { ipcRenderer.on('texts:changed', () => cb()); },
   serverHost: () => ipcRenderer.invoke('server:get'),
   login: (username: string, password: string) => ipcRenderer.invoke('auth:login', { username, password }),
   logout: () => ipcRenderer.invoke('auth:logout'),

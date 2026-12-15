@@ -10,6 +10,7 @@ export interface Persisted {
   consentVersion?: string;
   paused?: boolean;
   queue?: QueueItem[];
+  texts?: Record<string, string>; // last server texts, for offline start
 }
 
 export interface QueueItem {

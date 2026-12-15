@@ -1,4 +1,5 @@
 import { EventEmitter } from 'events';
+import { t } from './texts';
 
 export interface AppState {
   authed: boolean;
@@ -29,13 +30,13 @@ class Store extends EventEmitter {
   /** Ordered by what blocks capture first. */
   label(): string {
     const s = this.s;
-    if (!s.authed) return 'Signed out';
-    if (!s.consent) return 'Waiting for consent';
-    if (s.permission !== 'granted' && s.permission !== 'unknown') return 'Screen permission needed';
-    if (s.paused) return 'Paused';
-    if (s.idle || s.locked) return 'Idle (Paused)';
-    if (!s.online && s.queued > 0) return `Offline – queued ${s.queued}`;
-    return 'Capturing';
+    if (!s.authed) return t('status_signed_out');
+    if (!s.consent) return t('status_waiting_consent');
+    if (s.permission !== 'granted' && s.permission !== 'unknown') return t('status_permission_needed');
+    if (s.paused) return t('status_paused');
+    if (s.idle || s.locked) return t('status_idle');
+    if (!s.online && s.queued > 0) return t('status_offline', { n: s.queued });
+    return t('status_capturing');
   }
 
   /** The single guard every capture path must pass (consent first). */

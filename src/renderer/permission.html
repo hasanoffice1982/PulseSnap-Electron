@@ -1,7 +1,7 @@
-<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; script-src 'self'"><link rel="stylesheet" href="app.css"><title>Screen permission</title></head>
-<body><h1>Screen Recording permission needed</h1>
-<p>macOS needs your permission before PulseSnap can capture the screen.</p>
-<ol><li>Click <b>Open System Settings</b>.</li><li>Under <i>Privacy &amp; Security → Screen &amp; System Audio Recording</i>, enable <b>PulseSnap</b>.</li><li>Return here. You may need to restart the app.</li></ol>
+<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; script-src 'self'"><link rel="stylesheet" href="app.css"><title>PulseSnap</title></head>
+<body><h1 data-t="permission_title"></h1>
+<p data-t="permission_intro"></p>
+<ol><li data-t="permission_step1"></li><li data-t="permission_step2"></li><li data-t="permission_step3"></li></ol>
 <p id="st"></p>
-<button class="primary" id="open">Open System Settings</button><button id="check">Check again</button><button id="restart" class="primary" hidden>Restart PulseSnap</button>
-<script src="permission.js"></script></body></html>
+<button class="primary" id="open" data-t="permission_open"></button><button id="check" data-t="permission_check"></button><button id="restart" class="primary" data-t="permission_restart" hidden></button>
+<script src="i18n.js"></script><script src="permission.js"></script></body></html>

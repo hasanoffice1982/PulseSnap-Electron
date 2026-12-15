@@ -1,4 +1,5 @@
 (async () => {
+  await loadTexts();
   const $ = (id: string) => document.getElementById(id)!;
   const s = await window.pulsesnap.getStatus();
   $('status').textContent = s.label;
@@ -14,17 +15,20 @@
     const btn = $('updbtn') as HTMLButtonElement;
     const v = u.version ? ' v' + u.version : '';
     const map: Record<string, [string, string, boolean]> = {
-      idle: ['', 'Check for updates', false], none: ['You are up to date.', 'Check for updates', false],
-      checking: ['Checking…', 'Check for updates', true], error: ['Update check failed.', 'Retry', false],
-      available: ['Update' + v + ' available.', 'Download update', false], downloading: ['Downloading' + v + '…', 'Downloading…', true],
-      downloaded: [mac ? 'Downloaded. Drag PulseSnap to Applications, then reopen it.' : 'Update' + v + ' ready.', mac ? 'Open installer' : 'Restart to update', false],
+      idle: ['', tx('update_check_btn'), false], none: [tx('update_up_to_date'), tx('update_check_btn'), false],
+      checking: [tx('update_checking'), tx('update_check_btn'), true], error: [tx('update_failed'), tx('update_retry'), false],
+      available: [tx('update_available', { v }), tx('update_download'), false], downloading: [tx('update_downloading', { v }), tx('update_downloading_btn'), true],
+      downloaded: [mac ? tx('update_downloaded_mac') : tx('update_ready', { v }), mac ? tx('update_open_installer') : tx('update_restart_btn'), false],
     };
     const [text, label, dis] = map[u.phase] || map.idle;
     $('upd').textContent = text; btn.textContent = label; btn.disabled = dis;
     btn.dataset.phase = u.phase;
   };
-  renderUpdate(await window.pulsesnap.getUpdate());
-  window.pulsesnap.onUpdate(renderUpdate);
+  let lastUpd: any = await window.pulsesnap.getUpdate();
+  const rerender = () => renderUpdate(lastUpd);
+  rerender();
+  document.addEventListener('texts', rerender);
+  window.pulsesnap.onUpdate((u) => { lastUpd = u; rerender(); });
   $('updbtn').addEventListener('click', () => {
     const p = ($('updbtn') as HTMLElement).dataset.phase;
     if (p === 'available' || p === 'downloaded') void window.pulsesnap.applyUpdate(); else void window.pulsesnap.checkUpdate();

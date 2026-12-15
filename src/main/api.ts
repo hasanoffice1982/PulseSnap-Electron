@@ -13,6 +13,7 @@ export interface RemoteConfig {
   time_zone?: string;
   capture_max_width?: number;
   webp_quality?: number;
+  texts?: Record<string, string>;
 }
 
 export interface UploadSignature {
