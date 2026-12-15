@@ -15,11 +15,22 @@ if (!app.requestSingleInstanceLock()) app.quit();
 
 const launchedHidden = process.argv.includes('--hidden') || (app.getLoginItemSettings().wasOpenedAtLogin ?? false);
 let win: BrowserWindow | null = null;
+let winFile = '';
 let engineStarted = false;
 
+/** Show a window once per screen: re-requesting the same screen just focuses it (no destroy/recreate flicker). */
 function show(file: string, opts: Electron.BrowserWindowConstructorOptions = {}) {
-  if (win && !win.isDestroyed()) win.destroy();
+  if (win && !win.isDestroyed()) {
+    if (winFile === file) { if (!win.isVisible()) win.show(); win.focus(); return; }
+    win.destroy();
+  }
+  winFile = file;
   win = createSecureWindow(file, opts);
+}
+
+/** Close only the one-time flow windows (login/consent/permission); never the settings window. */
+function closeFlowWindow() {
+  if (win && !win.isDestroyed() && winFile !== 'index.html') { win.destroy(); win = null; winFile = ''; }
 }
 
 const autostartOn = () => app.getLoginItemSettings().openAtLogin;
@@ -49,7 +60,8 @@ async function route(silent = false): Promise<void> {
   if (process.platform === 'darwin' && refreshPermission() !== 'granted') {
     return show('permission.html', { height: 420 });
   }
-  if (win && !win.isDestroyed() && !launchedHidden) { win.close(); win = null; }
+  closeFlowWindow();
+  if (!(silent && launchedHidden)) show('index.html');
   startEngine();
 }
 
@@ -69,7 +81,7 @@ app.whenReady().then(async () => {
     togglePause: () => { const v = !state.s.paused; write({ paused: v }); state.set({ paused: v }); if (!v) captureNow(); },
     toggleAutostart: () => { setAutostart(!autostartOn()); },
     isAutostart: autostartOn,
-    openSettings: () => show('index.html'),
+    openSettings: () => { void route(); },
     signOut: signOut,
   });
 
@@ -106,7 +118,6 @@ app.whenReady().then(async () => {
   ipcMain.handle('settings:set-paused', (_e, v: unknown) => { write({ paused: v === true }); state.set({ paused: v === true }); return v === true; });
   ipcMain.handle('app:quit', () => app.quit());
 
-  if (!launchedHidden) show(getToken() ? 'index.html' : 'login.html', getToken() ? {} : { height: 380 });
   await route(true);
 });
 
@@ -117,6 +128,6 @@ function signOut() {
 }
 
 app.on('before-quit', () => { void flush(); });
-app.on('second-instance', () => show(getToken() ? 'index.html' : 'login.html'));
+app.on('second-instance', () => { void route(); });
 // Keep running in the tray when all windows close.
 app.on('window-all-closed', () => {});
