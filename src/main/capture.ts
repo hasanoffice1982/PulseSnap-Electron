@@ -1,7 +1,7 @@
 import { desktopCapturer, screen } from 'electron';
 import sharp from 'sharp';
 
-export const MAX_WIDTH = 1280;
+export const MAX_WIDTH = 1920;
 
 const pad = (n: number) => String(n).padStart(2, '0');
 let stampZone: string | undefined;
@@ -19,7 +19,7 @@ export function formatStamp(d: Date): string {
 }
 
 /** Resize to <=1280 wide, burn a top-right timestamp pill, encode WebP q70. No Cloudinary transforms needed. */
-export async function processFrame(input: Buffer, when: Date, maxWidth: number = MAX_WIDTH, quality = 70): Promise<{ webp: Buffer; width: number; height: number }> {
+export async function processFrame(input: Buffer, when: Date, maxWidth: number = MAX_WIDTH, quality = 75): Promise<{ webp: Buffer; width: number; height: number }> {
   const resized = await sharp(input).resize({ width: maxWidth, withoutEnlargement: true, kernel: 'lanczos3' }).toBuffer({ resolveWithObject: true });
   const { width, height } = resized.info;
   const text = formatStamp(when);

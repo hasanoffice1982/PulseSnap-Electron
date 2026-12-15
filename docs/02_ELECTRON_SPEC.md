@@ -31,9 +31,9 @@ Fixed: every `fixed_interval_sec`. Random: `rand(min,max)` re-rolled after each 
 
 ## Pipeline (local, 0 Cloudinary transformations)
 1. `desktopCapturer.getSources({types:['screen'], thumbnailSize: native})` → primary display (multi-display: primary only in v1).
-2. Resize so width ≤ 1280 (aspect kept, `sharp` lanczos3).
+2. Resize so width ≤ `capture_max_width` (default 1920, server-configurable 640–2560; aspect kept, `sharp` lanczos3).
 3. Timestamp pill top-right, 12 px margin: SVG overlay (rounded rect fill `rgba(0,0,0,0.6)`, white bold 16px text `YYYY-MM-DD HH:mm:ss`) composited by `sharp`.
-4. Encode WebP quality 70 → target 35–70 KB; log size.
+4. Encode WebP at `webp_quality` (default 75, server-configurable 40–95) → ~90 KB at 1920; log size.
 5. Upload (multipart to `https://api.cloudinary.com/v1_1/<cloud>/image/upload` with signed params) → on success push metadata to queue.
 6. Queue persisted to disk (JSON/SQLite); batch flush every 30 s (≤100), exponential backoff with jitter; drop nothing on failure.
 

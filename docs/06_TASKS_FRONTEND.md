@@ -18,8 +18,8 @@ Consent window, `consent_accepted_at`, mac permission guide.
 **Gate:** fresh profile shows consent; **Decline** quits; **I Agree** persists; no capture before; mac denied permission shows guide opening System Settings.
 
 ## F5 — Capture pipeline
-desktopCapturer → resize 1280 → timestamp pill → WebP q70, saved to temp folder first.
-**Gate:** open saved file: ≤1280px, WebP, 35–70 KB, pill top-right readable.
+desktopCapturer → resize to configured width (default 1920) → timestamp pill → WebP q75, saved to temp folder first.
+**Gate:** open saved file: ≤1920px (or configured width), WebP, ~90 KB, pill top-right readable.
 
 ## F6 — Scheduler
 Fixed + random modes from config, no overlap.

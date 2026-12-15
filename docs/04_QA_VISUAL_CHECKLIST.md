@@ -11,7 +11,7 @@ Tick only after *seeing* it. Code/unit tests never count.
 
 ## Cloudinary Media Library
 - [ ] Uploads appear under `pulsesnap/<user_id>/<date>/`.
-- [ ] Image ≤1280px wide, WebP, 35–70 KB, no transformation usage in dashboard.
+- [ ] Image ≤1920px wide (or configured width), WebP, ~90 KB, no transformation usage in dashboard.
 - [ ] Timestamp pill visible top-right, readable on light and dark backgrounds.
 - [ ] After cleanup run, >7-day assets gone (batches of 100 in logs) and DB rows gone.
 

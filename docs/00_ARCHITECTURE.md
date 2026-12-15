@@ -6,7 +6,7 @@
  ┌──────────────────────────┐                 ┌──────────────────────────┐        ┌───────────┐
  │ main: tray, idle, capture│ 1 GET config ──▶│ /api/config/ (TrackerConfig)│      │           │
  │ pipeline: resize→stamp→  │ 2 POST sign  ──▶│ /api/uploads/sign/       │        │           │
- │          WebP q70        │ 3 upload binary ───────────────────────────────────▶│ image     │
+ │          WebP q75        │ 3 upload binary ───────────────────────────────────▶│ image     │
  │ queue (local, retry)     │ 4 POST metadata▶│ /api/screenshots[/batch/]│        │           │
  └──────────────────────────┘                 │ MySQL (prod) / SQLite WAL (dev)  │        └───────────┘
                                               │ /api/cron/cleanup/ ◀── GitHub Actions (daily)
@@ -17,14 +17,14 @@ Binaries never touch PythonAnywhere. Django stores only metadata.
 ## Data flow
 1. Login (token) → fetch config (cache locally, refresh every 5 min).
 2. Capture tick (fixed or random interval) unless idle/paused/no consent.
-3. Pipeline: capture → resize max 1280px → top-right timestamp pill → WebP q70 (~35–70 KB).
+3. Pipeline: capture → resize max 1920px (configurable) → top-right timestamp pill → WebP q75 (~90 KB).
 4. Get signed upload params (valid 1h; client caches and reuses until 5 min before expiry).
 5. Upload to Cloudinary (`public_id` = `pulsesnap/<user_id>/<YYYY-MM-DD>/<ts>`), no transformations.
 6. Queue metadata; flush every 30 s as batch (or single POST). Offline → persisted queue, retried with exponential backoff.
 
-## Storage math (20 s interval, ~50 KB/shot)
-- 3/min → 180/h → 8 h day = 1,440 shots ≈ 72 MB/user/day.
-- 7-day retention ≈ 504 MB/user. Cloudinary free tier (~25 credits ≈ 25 GB storage) ⇒ ~45 users at full 8h/day; plan on ≤ 30.
+## Storage math (20 s interval, ~90 KB/shot at 1920 px q75; 1280 px q70 ≈ 48 KB)
+- 3/min → 180/h → 8 h day = 1,440 shots ≈ 127 MB/user/day.
+- 7-day retention ≈ 0.89 GB/user. Cloudinary free tier (~25 credits ≈ 25 GB storage, viewing bandwidth also counts) ⇒ ~28 users at full 8h/day; plan on ≤ 20.
 - Metadata row ≈ 300 B → 1,440 rows/day ≈ 0.4 MB/user/day in the DB (negligible).
 - Random mode 15–45 s averages 30 s ⇒ ~2/3 of the above.
 - Idle pause reduces real volume further.
