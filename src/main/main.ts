@@ -42,23 +42,25 @@ function setAutostart(v: boolean): boolean {
 /** Decide which screen the user needs next; start capture engine only when everything is satisfied. */
 async function route(silent = false, openMain = false): Promise<void> {
   state.set({ authed: !!getToken() });
-  if (!getToken()) return silent && launchedHidden ? undefined : show('login.html', { height: 380 });
+  // Login-launch (hidden): never pop a window; the tray status shows what is missing instead.
+  const quiet = silent && launchedHidden;
+  if (!getToken()) return quiet ? undefined : show('login.html', { height: 380 });
   try {
     const cfg = await fetchConfig();
     setConfig(cfg);
     const p = read();
     const consentOk = !!p.consentAcceptedAt && p.consentVersion === cfg.consent_version;
     state.set({ consent: consentOk, online: true });
-    if (!consentOk) return show('consent.html', { height: 560 });
+    if (!consentOk) return quiet ? undefined : show('consent.html', { height: 560 });
   } catch (e) {
-    if (e instanceof ApiError && e.status === 401) { setToken(null); state.set({ authed: false }); return show('login.html', { height: 380 }); }
+    if (e instanceof ApiError && e.status === 401) { setToken(null); state.set({ authed: false }); return quiet ? undefined : show('login.html', { height: 380 }); }
     state.set({ online: false });
     console.warn('[config] unreachable, using cached values', (e as Error).message);
     state.set({ consent: !!read().consentAcceptedAt });
     if (!read().consentAcceptedAt) return;
   }
   if (process.platform === 'darwin' && refreshPermission() !== 'granted') {
-    return show('permission.html', { height: 420 });
+    return quiet ? undefined : show('permission.html', { height: 420 });
   }
   closeFlowWindow();
   if (openMain) show('index.html');
