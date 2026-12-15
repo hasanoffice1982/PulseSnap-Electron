@@ -8,7 +8,7 @@
  │ pipeline: resize→stamp→  │ 2 POST sign  ──▶│ /api/uploads/sign/       │        │           │
  │          WebP q70        │ 3 upload binary ───────────────────────────────────▶│ image     │
  │ queue (local, retry)     │ 4 POST metadata▶│ /api/screenshots[/batch/]│        │           │
- └──────────────────────────┘                 │ SQLite (WAL) + Admin UI  │        └───────────┘
+ └──────────────────────────┘                 │ MySQL (prod) / SQLite WAL (dev)  │        └───────────┘
                                               │ /api/cron/cleanup/ ◀── GitHub Actions (daily)
                                               └──────────────────────────┘
 ```
@@ -25,16 +25,16 @@ Binaries never touch PythonAnywhere. Django stores only metadata.
 ## Storage math (20 s interval, ~50 KB/shot)
 - 3/min → 180/h → 8 h day = 1,440 shots ≈ 72 MB/user/day.
 - 7-day retention ≈ 504 MB/user. Cloudinary free tier (~25 credits ≈ 25 GB storage) ⇒ ~45 users at full 8h/day; plan on ≤ 30.
-- Metadata row ≈ 300 B → 1,440 rows/day ≈ 0.4 MB/user/day in SQLite (negligible).
+- Metadata row ≈ 300 B → 1,440 rows/day ≈ 0.4 MB/user/day in the DB (negligible).
 - Random mode 15–45 s averages 30 s ⇒ ~2/3 of the above.
 - Idle pause reduces real volume further.
 
 ## Limits to design around
 | Service | Limit | Mitigation |
 |---|---|---|
-| PythonAnywhere free | 1 web worker, CPU-seconds quota, outbound allowlist, 512 MB disk, no always-on tasks | Direct-to-Cloudinary upload, batch metadata, SQLite WAL, cron via GitHub Actions |
+| PythonAnywhere free | 1 web worker, CPU-seconds quota, outbound allowlist, 512 MB disk, no always-on tasks | Direct-to-Cloudinary upload, batch metadata, MySQL, PA daily scheduled task for cleanup (GitHub Actions optional backup) |
 | Cloudinary free | storage/bandwidth credits, Admin API ~500 calls/h | Zero transformations, delete in batches of 100 |
-| SQLite | single writer | WAL + `busy_timeout`, bulk_create for batches |
+| SQLite (dev) / MySQL (prod) | SQLite single writer | WAL + `busy_timeout`; bulk_create for batches; MySQL via env `DB_ENGINE=mysql` |
 
 ## Security principles
 - Token auth, per-user throttling, users see only own data; admin is superuser only.

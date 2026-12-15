@@ -41,6 +41,9 @@ Batches of 100, dry-run, token auth.
 Prod security settings, throttles, permissions audit, `check --deploy`.
 **Gate:** run with `DEBUG=False`; confirm 404/500 pages leak nothing; user A can't read user B data (try in browser/curl); `check --deploy` clean.
 
+## B10b — Env-selectable DB (MySQL for production)
+`DB_ENGINE=mysql` settings, `requirements-mysql.txt`, docs. **Gate:** SQLite path still runs locally (admin + timeline); on PythonAnywhere run `migrate` against MySQL and re-do B6/B7/B9 gates there.
+
 ## B11 — PythonAnywhere deploy
-Follow `03_DEPLOYMENT_PA.md`; enable GitHub Actions cron.
+Follow `03_DEPLOYMENT_PA.md`; create MySQL DB, set the daily Scheduled Task for `cleanup_old_screenshots` (GitHub Actions cron optional backup).
 **Gate:** live URL admin login in browser; manual `workflow_dispatch` run succeeds and logs show cleanup response.

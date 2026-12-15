@@ -10,7 +10,9 @@ backend/
   apps/tracker/      models, serializers, views, admin, services, management/commands
 ```
 
-## SQLite WAL
+## Database (env-selected)
+`DB_ENGINE=sqlite` (default, dev) or `mysql` (production on PythonAnywhere): `DB_NAME/DB_USER/DB_PASSWORD/DB_HOST/DB_PORT`, `utf8mb4`, strict mode, `CONN_MAX_AGE=0`. Models/indexes are portable (unique `cloudinary_public_id` 255 chars fits InnoDB utf8mb4 index limit; `TIME_ZONE=UTC` so admin date filters need no MySQL tz tables; `CheckConstraint` needs MySQL ≥8.0.16 / MariaDB ≥10.2).
+## SQLite WAL (dev)
 In `DATABASES['default']['OPTIONS']`: `{'timeout': 20, 'init_command': "PRAGMA journal_mode=WAL; PRAGMA synchronous=NORMAL; PRAGMA busy_timeout=20000; PRAGMA foreign_keys=ON;"}` (Django ≥5.1 supports `init_command`). `transaction_mode: IMMEDIATE` to avoid lock upgrades.
 
 ## Models
@@ -47,7 +49,7 @@ Throttles: login 10/min, uploads/sign 30/h/user, batch 120/h/user.
 1. cutoff = now − `retention_days`.
 2. Loop: fetch 100 `(id, public_id)` with `captured_at < cutoff` ordered by id.
 3. `cloudinary.api.delete_resources(public_ids)`; on success `Screenshot.objects.filter(id__in=ids).delete()`; on Cloudinary failure keep rows, log, retry next run (exponential backoff on 429).
-4. Repeat until empty; print summary. Endpoint calls the same service function.
+4. Repeat until empty; print summary. Endpoint calls the same service function. On PythonAnywhere it is run by the daily Scheduled Task (`manage.py cleanup_old_screenshots`).
 
 ## Settings essentials
 Env-driven (`SECRET_KEY`, `DEBUG`, `ALLOWED_HOSTS`, `CLOUDINARY_*`, `CRON_TOKEN`); `SECURE_SSL_REDIRECT`, HSTS, secure cookies in prod; structured logging; `CONN_MAX_AGE=0` for SQLite.
