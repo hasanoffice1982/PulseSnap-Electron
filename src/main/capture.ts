@@ -31,6 +31,11 @@ export async function processFrame(input: Buffer, when: Date): Promise<{ webp: B
 
 /** Primary display only (v1). */
 export async function grabPrimaryScreen(): Promise<Buffer> {
+  // Debug only: synthetic frame when the OS denies Screen Recording (never set in production).
+  if (process.env.PULSESNAP_FAKE_CAPTURE) {
+    const rows = Array.from({ length: 40 }, (_, i) => `<text x="40" y="${50 + i * 28}" font-family="Menlo,monospace" font-size="18" fill="#d4d4d4">synthetic frame line ${i} ${Math.random().toString(36).slice(2)}</text>`).join('');
+    return sharp(Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="2560" height="1440"><rect width="2560" height="1440" fill="#1e1e1e"/>${rows}</svg>`)).png().toBuffer();
+  }
   const d = screen.getPrimaryDisplay();
   const size = { width: Math.round(d.size.width * d.scaleFactor), height: Math.round(d.size.height * d.scaleFactor) };
   const sources = await desktopCapturer.getSources({ types: ['screen'], thumbnailSize: size });
