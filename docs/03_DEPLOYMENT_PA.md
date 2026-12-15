@@ -31,3 +31,15 @@ Set via Django `init_command` (see 01). Verify: `sqlite3 db.sqlite3 'PRAGMA jour
 
 ## Free-tier cautions
 Outbound HTTP only to allowlisted hosts (Cloudinary Admin API is allowlisted); site must be reloaded/visited every 3 months to stay active.
+
+## Monthly PythonAnywhere extend reminder (Telegram)
+Free PythonAnywhere web apps expire unless you click **Web → Run until …** (extend) about monthly. This cannot be automated safely (no PA password is stored anywhere), so a GitHub Actions workflow in the **backend** repo (`.github/workflows/pa_reminder.yml`) pings you on Telegram on **day 1 and day 26 of every month** (cron cannot do "every N days"; ≈25 days apart), plus manual `workflow_dispatch`.
+
+Keep SQLite: the free PA plan has no MySQL.
+
+Setup:
+1. In Telegram open **@BotFather** → `/newbot` → pick a name and username → copy the **bot token**.
+2. Open your new bot and press **Start** (a bot cannot message you before this).
+3. Find your **chat id**: send any message to the bot, then open `https://api.telegram.org/bot<TOKEN>/getUpdates` in a browser and read `message.chat.id` (or message **@userinfobot**).
+4. Backend repo → Settings → Secrets and variables → Actions → add `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID`.
+5. Actions tab → "PythonAnywhere extend reminder" → **Run workflow** to test; you should get the message. Missing secrets fail the run with a clear error; the token is never printed.
