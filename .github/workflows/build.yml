@@ -11,7 +11,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { os: macos-14,      name: mac-arm64, args: '--mac --arm64' }
+          - { os: macos-15-intel, name: mac-arm64, args: '--mac --arm64', cross: arm64 }
           - { os: macos-15-intel,    name: mac-x64,   args: '--mac --x64' }
           - { os: windows-latest,    name: win-x64,   args: '--win --x64' }
     runs-on: ${{ matrix.os }}
@@ -24,6 +24,9 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - run: npm install
+      - name: Fetch arm64 sharp binaries (cross-build on Intel runner)
+        if: matrix.cross == 'arm64'
+        run: npm install --no-save --os=darwin --cpu=arm64 sharp
       - run: npm run build
       - run: npx electron-builder ${{ matrix.args }} --publish never
       - uses: actions/upload-artifact@v4
