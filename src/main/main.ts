@@ -131,6 +131,5 @@ function signOut() {
 
 app.on('before-quit', () => { void flush(); });
 app.on('second-instance', () => { void route(false, true); });
-app.on('activate', () => { void route(false, true); }); // dock/Applications re-open
 // Keep running in the tray when all windows close.
 app.on('window-all-closed', () => {});

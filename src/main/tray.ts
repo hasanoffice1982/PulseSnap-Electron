@@ -25,24 +25,33 @@ function icon(): Electron.NativeImage {
 export function initTray(actions: TrayActions): Tray {
   tray = new Tray(icon());
   tray.setToolTip('PulseSnap');
+  // Single click -> small menu only (after a short wait to rule out a double-click);
+  // double-click -> open the window. No setContextMenu: it would swallow click/double-click events on macOS.
+  let menu: Electron.Menu | null = null;
+  let clickTimer: NodeJS.Timeout | null = null;
+  const popUp = () => { if (menu) tray!.popUpContextMenu(menu); };
+  tray.on('click', () => {
+    if (clickTimer) clearTimeout(clickTimer);
+    clickTimer = setTimeout(() => { clickTimer = null; popUp(); }, 300);
+  });
+  tray.on('double-click', () => {
+    if (clickTimer) { clearTimeout(clickTimer); clickTimer = null; }
+    actions.openSettings();
+  });
+  tray.on('right-click', popUp);
   const render = () => {
     const s = state.snapshot();
-    const last = s.lastCapture ? new Date(s.lastCapture).toLocaleTimeString() : '—';
     tray!.setToolTip(`PulseSnap – ${s.label}`);
     if (process.platform === 'darwin') tray!.setTitle('');
-    tray!.setContextMenu(
-      Menu.buildFromTemplate([
-        { label: `Status: ${s.label}`, enabled: false },
-        { label: `Last capture: ${last}`, enabled: false },
-        { type: 'separator' },
-        { label: s.paused ? 'Resume capturing' : 'Pause capturing', enabled: s.authed && s.consent, click: actions.togglePause },
-        { label: 'Start at login', type: 'checkbox', checked: actions.isAutostart(), click: actions.toggleAutostart },
-        { type: 'separator' },
-        { label: 'Open PulseSnap…', click: actions.openSettings },
-        { label: 'Sign out', enabled: s.authed, click: actions.signOut },
-        { label: 'Quit PulseSnap', click: () => app.quit() },
-      ]),
-    );
+    menu = Menu.buildFromTemplate([
+      { label: `Status: ${s.label}`, enabled: false },
+      { type: 'separator' },
+      { label: 'Open PulseSnap…', click: actions.openSettings },
+      { label: s.paused ? 'Resume capturing' : 'Pause capturing', enabled: s.authed && s.consent, click: actions.togglePause },
+      { label: 'Start at login', type: 'checkbox', checked: actions.isAutostart(), click: actions.toggleAutostart },
+      { type: 'separator' },
+      { label: 'Quit PulseSnap', click: () => app.quit() },
+    ]);
   };
   state.on('changed', render);
   render();
