@@ -1,5 +1,5 @@
 import { app, BrowserWindow, ipcMain } from 'electron';
-import { ApiError, getConfig as fetchConfig, login } from './api';
+import { ApiError, getConfig as fetchConfig, getPublicTexts, login } from './api';
 import { API_URL, CONFIG_REFRESH_MS, DEBUG_PORT } from './config';
 import { startIdleWatch } from './idle';
 import { flush, startQueue } from './queue';
@@ -94,6 +94,8 @@ function startEngine() {
 
 app.whenReady().then(async () => {
   setServerTexts(read().texts); // offline-first: last known server texts
+  // Branding for the sign-in screen (before any token exists); best-effort.
+  void getPublicTexts().then((r) => { setServerTexts(r.texts); write({ texts: r.texts }); }).catch(() => undefined);
   textEvents.on('changed', () => BrowserWindow.getAllWindows().forEach((w) => { w.setTitle(t('app_name')); w.webContents.send('texts:changed'); }));
   ipcMain.handle('texts:get', () => allTexts());
   initTray({

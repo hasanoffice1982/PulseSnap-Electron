@@ -53,3 +53,20 @@ Throttles: login 10/min, uploads/sign 30/h/user, batch 120/h/user.
 
 ## Settings essentials
 Env-driven (`SECRET_KEY`, `DEBUG`, `ALLOWED_HOSTS`, `CLOUDINARY_*`, `CRON_TOKEN`); `SECURE_SSL_REDIRECT`, HSTS, secure cookies in prod; structured logging; `CONN_MAX_AGE=0` for SQLite.
+
+## Branding & texts (server-editable UI)
+- Model `AppText(key, value)`; keys and built-in defaults live in `apps/tracker/services/app_texts.py` (`DEFAULT_TEXTS`). Admin: **Branding & texts** (edit value only; "Reset to default" action).
+- Validation: plain text only (no HTML tags), non-empty, max 500 chars (consent body 4000).
+- `GET /api/config/` returns `texts` (cached 60 s, invalidated on save). `GET /api/texts/` (no auth) returns the same for the sign-in screen.
+- Changing `consent_body` bumps `TrackerConfig.consent_version`, so every user must accept again.
+- Desktop applies server texts within the 5-minute config refresh (or at next window open) and falls back to bundled English offline. After adding a key run `desktop/scripts/gen-default-texts.sh`.
+- **Not editable without a rebuild:** installer file name, macOS/Windows app name in OS lists (Screen Recording list, Dock, Start menu, uninstall list), bundle/app id, app and tray icons, installer wizard text, OS permission dialog wording.
+
+## Query budget (measured with `manage.py measure_queries`)
+| Endpoint | Queries |
+|---|---|
+| GET /api/config/ | 1 (token lookup; payload cached 60 s) |
+| POST /api/screenshots/batch/ | 2 (token lookup + one INSERT) |
+| Admin screenshot list | 6 (no date_hierarchy / distinct-date scans; 25 rows/page) |
+| Timeline (1 user/day) | 6 (index `user, work_date, captured_at`, tuples not model objects) |
+Indexes: `(user, work_date, captured_at)`, `(user, captured_at)`, `(work_date)`, `captured_at` (cleanup). Batch throttle 600/h (a 30 s sync is 120/h).

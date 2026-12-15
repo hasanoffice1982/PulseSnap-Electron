@@ -3,7 +3,8 @@ import * as fs from 'fs';
 import * as path from 'path';
 
 export interface Persisted {
-  tokenEnc?: string;            // safeStorage-encrypted, base64
+  tokenEnc?: string;            // safeStorage-encrypted, base64 (Windows/Linux)
+  token?: string;               // macOS: plain, in the 0600 store file (no Keychain prompts)
   username?: string;
   userId?: number;
   consentAcceptedAt?: string;
@@ -39,14 +40,23 @@ export function write(patch: Partial<Persisted>): void {
   fs.renameSync(tmp, file());
 }
 
+/** Token storage.
+ *  Windows/Linux: OS-encrypted via safeStorage (DPAPI etc., never prompts).
+ *  macOS: the app is ad-hoc signed, so the Keychain ACL is tied to this exact build and macOS asks for the login
+ *  password again after every update/rebuild. We therefore keep the (revocable, low-privilege) device token in the
+ *  user-only (0600) store file instead and never touch the Keychain. */
+const useKeychain = process.platform !== 'darwin';
+
 export function setToken(token: string | null): void {
-  if (!token) return write({ tokenEnc: undefined });
+  if (!token) return write({ tokenEnc: undefined, token: undefined });
+  if (!useKeychain) return write({ token, tokenEnc: undefined });
   if (!safeStorage.isEncryptionAvailable()) throw new Error('OS secure storage unavailable');
-  write({ tokenEnc: safeStorage.encryptString(token).toString('base64') });
+  write({ tokenEnc: safeStorage.encryptString(token).toString('base64'), token: undefined });
 }
 
 export function getToken(): string | null {
-  const enc = read().tokenEnc;
-  if (!enc) return null;
-  try { return safeStorage.decryptString(Buffer.from(enc, 'base64')); } catch { return null; }
+  const p = read();
+  if (!useKeychain) return p.token || null;
+  if (!p.tokenEnc) return null;
+  try { return safeStorage.decryptString(Buffer.from(p.tokenEnc, 'base64')); } catch { return null; }
 }

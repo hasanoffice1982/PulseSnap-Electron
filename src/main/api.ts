@@ -43,6 +43,7 @@ async function call<T>(method: string, p: string, body?: unknown, auth = true): 
 
 export const login = (username: string, password: string) =>
   call<{ token: string; user_id: number; username: string }>('POST', '/api/auth/login/', { username, password }, false);
+export const getPublicTexts = () => call<{ texts: Record<string, string> }>('GET', '/api/texts/', undefined, false);
 export const getConfig = () => call<RemoteConfig>('GET', '/api/config/');
 export const signUpload = () => call<UploadSignature>('POST', '/api/uploads/sign/');
 export const postBatch = (items: QueueItem[]) => call<{ received: number }>('POST', '/api/screenshots/batch/', items);
