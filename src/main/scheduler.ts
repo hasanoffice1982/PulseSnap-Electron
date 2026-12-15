@@ -30,7 +30,7 @@ export async function captureOnce(): Promise<void> {
   inFlight = true;
   try {
     const when = new Date();
-    const { webp } = await processFrame(await grabPrimaryScreen(), when);
+    const { webp } = await processFrame(await grabPrimaryScreen(), when, config?.capture_max_width, config?.webp_quality);
     if (SAVE_DIR) {
       fs.mkdirSync(SAVE_DIR, { recursive: true });
       fs.writeFileSync(path.join(SAVE_DIR, `shot-${when.getTime()}.webp`), webp);

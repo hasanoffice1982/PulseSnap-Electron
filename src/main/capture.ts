@@ -19,11 +19,11 @@ export function formatStamp(d: Date): string {
 }
 
 /** Resize to <=1280 wide, burn a top-right timestamp pill, encode WebP q70. No Cloudinary transforms needed. */
-export async function processFrame(input: Buffer, when: Date): Promise<{ webp: Buffer; width: number; height: number }> {
-  const resized = await sharp(input).resize({ width: MAX_WIDTH, withoutEnlargement: true, kernel: 'lanczos3' }).toBuffer({ resolveWithObject: true });
+export async function processFrame(input: Buffer, when: Date, maxWidth: number = MAX_WIDTH, quality = 70): Promise<{ webp: Buffer; width: number; height: number }> {
+  const resized = await sharp(input).resize({ width: maxWidth, withoutEnlargement: true, kernel: 'lanczos3' }).toBuffer({ resolveWithObject: true });
   const { width, height } = resized.info;
   const text = formatStamp(when);
-  const fontSize = 16;
+  const fontSize = Math.round(16 * Math.max(1, width / 1280));
   const pillW = Math.round(text.length * fontSize * 0.62 + 24);
   const pillH = fontSize + 14;
   const margin = 12;
@@ -34,7 +34,7 @@ export async function processFrame(input: Buffer, when: Date): Promise<{ webp: B
      </svg>`);
   const webp = await sharp(resized.data)
     .composite([{ input: svg, left: Math.max(0, width - pillW - margin), top: margin }])
-    .webp({ quality: 70 })
+    .webp({ quality })
     .toBuffer();
   return { webp, width, height };
 }

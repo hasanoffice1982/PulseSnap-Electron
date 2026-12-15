@@ -11,6 +11,8 @@ export interface RemoteConfig {
   retention_days: number;
   consent_version: string;
   time_zone?: string;
+  capture_max_width?: number;
+  webp_quality?: number;
 }
 
 export interface UploadSignature {
