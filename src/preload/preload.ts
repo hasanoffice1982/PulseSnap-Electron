@@ -1,0 +1,22 @@
+import { contextBridge, ipcRenderer } from 'electron';
+
+// Whitelist only: the renderer never sees tokens, Node, or raw ipcRenderer.
+contextBridge.exposeInMainWorld('pulsesnap', {
+  getStatus: () => ipcRenderer.invoke('status:get'),
+  onStatus: (cb: (s: unknown) => void) => {
+    const h = (_e: unknown, s: unknown) => cb(s);
+    ipcRenderer.on('status:changed', h);
+    return () => ipcRenderer.removeListener('status:changed', h);
+  },
+  login: (username: string, password: string) => ipcRenderer.invoke('auth:login', { username, password }),
+  logout: () => ipcRenderer.invoke('auth:logout'),
+  getConsent: () => ipcRenderer.invoke('consent:get'),
+  acceptConsent: () => ipcRenderer.invoke('consent:accept'),
+  declineConsent: () => ipcRenderer.invoke('consent:decline'),
+  openScreenSettings: () => ipcRenderer.invoke('permission:open-settings'),
+  recheckPermission: () => ipcRenderer.invoke('permission:recheck'),
+  getSettings: () => ipcRenderer.invoke('settings:get'),
+  setAutostart: (v: boolean) => ipcRenderer.invoke('settings:set-autostart', v),
+  setPaused: (v: boolean) => ipcRenderer.invoke('settings:set-paused', v),
+  quit: () => ipcRenderer.invoke('app:quit'),
+});

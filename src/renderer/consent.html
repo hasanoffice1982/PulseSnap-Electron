@@ -1,0 +1,13 @@
+<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; script-src 'self'"><link rel="stylesheet" href="app.css"><title>Consent</title></head>
+<body><h1>Screen capture consent</h1>
+<p>PulseSnap verifies your work hours by capturing your screen. Please read carefully:</p>
+<ul>
+<li><b>What:</b> a screenshot of your primary display, with a visible timestamp.</li>
+<li><b>How often:</b> about every <span id="iv">20</span> seconds while you are active. Capture pauses when you are idle or the screen is locked.</li>
+<li><b>Where:</b> uploaded to the company's Cloudinary storage; metadata is stored on the PulseSnap server.</li>
+<li><b>Retention:</b> deleted automatically after <span id="ret">7</span> days.</li>
+<li><b>Who sees it:</b> administrators of this PulseSnap workspace.</li>
+</ul>
+<p>No screenshot is taken until you click <b>I Agree</b>. You can pause from the tray menu at any time.</p>
+<button class="primary" id="agree">I Agree</button><button id="decline">Decline (quit)</button>
+<script src="consent.js"></script></body></html>

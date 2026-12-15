@@ -1,0 +1,16 @@
+interface PulseSnapApi {
+  getStatus(): Promise<any>;
+  onStatus(cb: (s: any) => void): () => void;
+  login(username: string, password: string): Promise<{ ok: boolean; error?: string }>;
+  logout(): Promise<void>;
+  getConsent(): Promise<{ version: string; accepted: boolean }>;
+  acceptConsent(): Promise<void>;
+  declineConsent(): Promise<void>;
+  openScreenSettings(): Promise<void>;
+  recheckPermission(): Promise<string>;
+  getSettings(): Promise<{ autostart: boolean; paused: boolean }>;
+  setAutostart(v: boolean): Promise<boolean>;
+  setPaused(v: boolean): Promise<boolean>;
+  quit(): Promise<void>;
+}
+interface Window { pulsesnap: PulseSnapApi }

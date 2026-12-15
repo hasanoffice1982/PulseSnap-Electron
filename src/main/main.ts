@@ -1,0 +1,119 @@
+import { app, BrowserWindow, ipcMain } from 'electron';
+import { ApiError, getConfig as fetchConfig, login } from './api';
+import { CONFIG_REFRESH_MS, DEBUG_PORT } from './config';
+import { startIdleWatch } from './idle';
+import { flush, startQueue } from './queue';
+import { openScreenSettings, refreshPermission } from './permission';
+import { captureNow, setConfig, startScheduler } from './scheduler';
+import { getToken, read, setToken, write } from './store';
+import { state } from './state';
+import { initTray } from './tray';
+import { createSecureWindow } from './windows';
+
+if (DEBUG_PORT) app.commandLine.appendSwitch('remote-debugging-port', DEBUG_PORT);
+if (!app.requestSingleInstanceLock()) app.quit();
+
+const launchedHidden = process.argv.includes('--hidden') || (app.getLoginItemSettings().wasOpenedAtLogin ?? false);
+let win: BrowserWindow | null = null;
+let engineStarted = false;
+
+function show(file: string, opts: Electron.BrowserWindowConstructorOptions = {}) {
+  if (win && !win.isDestroyed()) win.destroy();
+  win = createSecureWindow(file, opts);
+}
+
+const autostartOn = () => app.getLoginItemSettings().openAtLogin;
+function setAutostart(v: boolean): boolean {
+  app.setLoginItemSettings({ openAtLogin: v, openAsHidden: true, args: v ? ['--hidden'] : [] });
+  return autostartOn();
+}
+
+/** Decide which screen the user needs next; start capture engine only when everything is satisfied. */
+async function route(silent = false): Promise<void> {
+  state.set({ authed: !!getToken() });
+  if (!getToken()) return silent && launchedHidden ? undefined : show('login.html', { height: 380 });
+  try {
+    const cfg = await fetchConfig();
+    setConfig(cfg);
+    const p = read();
+    const consentOk = !!p.consentAcceptedAt && p.consentVersion === cfg.consent_version;
+    state.set({ consent: consentOk, online: true });
+    if (!consentOk) return show('consent.html', { height: 560 });
+  } catch (e) {
+    if (e instanceof ApiError && e.status === 401) { setToken(null); state.set({ authed: false }); return show('login.html', { height: 380 }); }
+    state.set({ online: false });
+    console.warn('[config] unreachable, using cached values', (e as Error).message);
+    state.set({ consent: !!read().consentAcceptedAt });
+    if (!read().consentAcceptedAt) return;
+  }
+  if (process.platform === 'darwin' && refreshPermission() !== 'granted') {
+    return show('permission.html', { height: 420 });
+  }
+  if (win && !win.isDestroyed() && !launchedHidden) { win.close(); win = null; }
+  startEngine();
+}
+
+function startEngine() {
+  if (engineStarted) return;
+  engineStarted = true;
+  state.set({ paused: !!read().paused });
+  startScheduler(); startIdleWatch(); startQueue();
+  setInterval(async () => {
+    try { setConfig(await fetchConfig()); } catch { /* keep last config */ }
+  }, CONFIG_REFRESH_MS);
+  captureNow();
+}
+
+app.whenReady().then(async () => {
+  initTray({
+    togglePause: () => { const v = !state.s.paused; write({ paused: v }); state.set({ paused: v }); if (!v) captureNow(); },
+    toggleAutostart: () => { setAutostart(!autostartOn()); },
+    isAutostart: autostartOn,
+    openSettings: () => show('index.html'),
+    signOut: signOut,
+  });
+
+  ipcMain.handle('status:get', () => state.snapshot());
+  state.on('changed', (s) => BrowserWindow.getAllWindows().forEach((w) => w.webContents.send('status:changed', s)));
+
+  ipcMain.handle('auth:login', async (_e, a: { username: string; password: string }) => {
+    if (typeof a?.username !== 'string' || typeof a?.password !== 'string') return { ok: false, error: 'Invalid input' };
+    try {
+      const r = await login(a.username, a.password);
+      setToken(r.token); write({ username: r.username, userId: r.user_id });
+      void route();
+      return { ok: true };
+    } catch (e) {
+      return { ok: false, error: e instanceof ApiError ? (e.status === 429 ? 'Too many attempts. Try again later.' : e.message) : 'Cannot reach server' };
+    }
+  });
+  ipcMain.handle('auth:logout', () => signOut());
+  ipcMain.handle('consent:get', () => ({ version: read().consentVersion, accepted: !!read().consentAcceptedAt }));
+  ipcMain.handle('consent:accept', async () => {
+    const cfg = await fetchConfig();
+    write({ consentAcceptedAt: new Date().toISOString(), consentVersion: cfg.consent_version });
+    state.set({ consent: true });
+    void route();
+  });
+  ipcMain.handle('consent:decline', () => { app.quit(); });
+  ipcMain.handle('permission:open-settings', () => openScreenSettings());
+  ipcMain.handle('permission:recheck', () => { const p = refreshPermission(); if (p === 'granted') void route(); return p; });
+  ipcMain.handle('settings:get', () => ({ autostart: autostartOn(), paused: !!read().paused }));
+  ipcMain.handle('settings:set-autostart', (_e, v: unknown) => setAutostart(v === true));
+  ipcMain.handle('settings:set-paused', (_e, v: unknown) => { write({ paused: v === true }); state.set({ paused: v === true }); return v === true; });
+  ipcMain.handle('app:quit', () => app.quit());
+
+  if (!launchedHidden) show(getToken() ? 'index.html' : 'login.html', getToken() ? {} : { height: 380 });
+  await route(true);
+});
+
+function signOut() {
+  setToken(null);
+  state.set({ authed: false });
+  show('login.html', { height: 380 });
+}
+
+app.on('before-quit', () => { void flush(); });
+app.on('second-instance', () => show(getToken() ? 'index.html' : 'login.html'));
+// Keep running in the tray when all windows close.
+app.on('window-all-closed', () => {});
