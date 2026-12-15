@@ -40,7 +40,7 @@ function setAutostart(v: boolean): boolean {
 }
 
 /** Decide which screen the user needs next; start capture engine only when everything is satisfied. */
-async function route(silent = false): Promise<void> {
+async function route(silent = false, openMain = false): Promise<void> {
   state.set({ authed: !!getToken() });
   if (!getToken()) return silent && launchedHidden ? undefined : show('login.html', { height: 380 });
   try {
@@ -61,7 +61,7 @@ async function route(silent = false): Promise<void> {
     return show('permission.html', { height: 420 });
   }
   closeFlowWindow();
-  if (!(silent && launchedHidden)) show('index.html');
+  if (openMain) show('index.html');
   startEngine();
 }
 
@@ -81,7 +81,7 @@ app.whenReady().then(async () => {
     togglePause: () => { const v = !state.s.paused; write({ paused: v }); state.set({ paused: v }); if (!v) captureNow(); },
     toggleAutostart: () => { setAutostart(!autostartOn()); },
     isAutostart: autostartOn,
-    openSettings: () => { void route(); },
+    openSettings: () => { void route(false, true); },
     signOut: signOut,
   });
 
@@ -128,6 +128,7 @@ function signOut() {
 }
 
 app.on('before-quit', () => { void flush(); });
-app.on('second-instance', () => { void route(); });
+app.on('second-instance', () => { void route(false, true); });
+app.on('activate', () => { void route(false, true); }); // dock/Applications re-open
 // Keep running in the tray when all windows close.
 app.on('window-all-closed', () => {});

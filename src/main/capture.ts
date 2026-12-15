@@ -4,7 +4,17 @@ import sharp from 'sharp';
 export const MAX_WIDTH = 1280;
 
 const pad = (n: number) => String(n).padStart(2, '0');
+let stampZone: string | undefined;
+/** IANA zone from the backend config (e.g. Asia/Dhaka); pill falls back to the machine zone if unset/invalid. */
+export function setStampZone(z?: string) { stampZone = z; }
+
 export function formatStamp(d: Date): string {
+  if (stampZone) {
+    try {
+      const p = Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone: stampZone, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' }).formatToParts(d).map((x) => [x.type, x.value]));
+      return `${p.year}-${p.month}-${p.day} ${p.hour}:${p.minute}:${p.second}`;
+    } catch { /* invalid zone: fall through */ }
+  }
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
 }
 

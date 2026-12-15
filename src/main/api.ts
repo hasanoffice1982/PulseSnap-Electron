@@ -10,6 +10,7 @@ export interface RemoteConfig {
   idle_threshold_sec: number;
   retention_days: number;
   consent_version: string;
+  time_zone?: string;
 }
 
 export interface UploadSignature {
