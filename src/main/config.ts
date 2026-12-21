@@ -22,7 +22,7 @@ function readJson(file: string): { apiUrl?: string } {
 const buildUrl = readJson(path.join(__dirname, '..', 'build-config.json')).apiUrl;
 const userUrl = readJson(path.join(app.getPath('userData'), 'config.json')).apiUrl;
 export const API_URL = (env.PULSESNAP_API_URL || userUrl || buildUrl || 'http://127.0.0.1:8000').replace(/\/+$/, '');
-export const CONFIG_REFRESH_MS = 5 * 60 * 1000;
+export const CONFIG_REFRESH_MS = 60 * 1000;
 export const BATCH_FLUSH_MS = 30 * 1000;
 export const BATCH_MAX = 100;
 export const IS_DEV = !!env.PULSESNAP_DEV;

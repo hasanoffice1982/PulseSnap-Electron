@@ -13,7 +13,12 @@ let timer: NodeJS.Timeout | null = null;
 let inFlight = false;
 const SAVE_DIR = process.env.PULSESNAP_SAVE_DIR || '';   // debug: keep local copies
 
-export const setConfig = (c: RemoteConfig) => { config = c; };
+export const setConfig = (c: RemoteConfig) => {
+  const changed = !!config && (config.capture_mode !== c.capture_mode || config.fixed_interval_sec !== c.fixed_interval_sec
+    || config.random_min_sec !== c.random_min_sec || config.random_max_sec !== c.random_max_sec);
+  config = c;
+  if (changed && timer) schedule();   // new interval applies now, not after the old timer fires
+};
 export const getConfig = () => config;
 
 export function nextDelaySec(c: RemoteConfig): number {
@@ -52,11 +57,13 @@ export async function captureOnce(): Promise<void> {
   }
 }
 
-function schedule(): void {
+function schedule(elapsedMs = 0): void {
   if (timer) clearTimeout(timer);
   const sec = config ? nextDelaySec(config) : 20;
-  timer = setTimeout(async () => { await captureOnce(); schedule(); }, sec * 1000);
-  console.log(`[scheduler] next capture in ${sec}s`);
+  // The interval is start-to-start: subtract the time the capture + upload just took.
+  const waitMs = Math.max(1000, sec * 1000 - elapsedMs);
+  timer = setTimeout(async () => { const t0 = Date.now(); await captureOnce(); schedule(Date.now() - t0); }, waitMs);
+  console.log(`[scheduler] next capture in ${(waitMs / 1000).toFixed(1)}s (interval ${sec}s)`);
 }
 
 export function startScheduler(): void { schedule(); }
