@@ -28,7 +28,7 @@ export const DEFAULT_TEXTS: Record<string, string> = {
   "login_button": "Sign in",
   "login_server": "Server: {host}",
   "consent_title": "Screen capture consent",
-  "consent_body": "{app} verifies your work hours by capturing your screen. Please read carefully:\nWhat: a screenshot of your primary display, with a visible timestamp.\nHow often: about every {interval} seconds while you are active. Capture pauses when you are idle or the screen is locked.\nWhere: uploaded to the company's Cloudinary storage; metadata is stored on the {app} server.\nRetention: deleted automatically after {retention} days.\nWho sees it: administrators of this {app} workspace.\nNo screenshot is taken until you click I Agree. You can pause from the tray menu at any time.",
+  "consent_body": "{app} verifies your work hours by capturing your screen. Please read carefully:\nWhat: a screenshot of your primary display.\nHow often: about every {interval} seconds while you are active. Capture pauses when you are idle or the screen is locked.\nWhere: uploaded to the company's Cloudinary storage; metadata is stored on the {app} server.\nRetention: deleted automatically after {retention} days.\nWho sees it: administrators of this {app} workspace.\nNo screenshot is taken until you click I Agree. You can pause from the tray menu at any time.",
   "consent_agree": "I Agree",
   "consent_decline": "Decline (quit)",
   "permission_title": "Screen Recording permission needed",

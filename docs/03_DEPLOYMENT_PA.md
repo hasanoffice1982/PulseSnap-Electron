@@ -1,4 +1,4 @@
-# 03 — Deployment (PythonAnywhere; older account with MySQL + 1 daily task)
+# 03 — Deployment (PythonAnywhere; older account with MySQL + 1 scheduled task)
 
 ## One-time setup
 1. `git clone` repo into `~/pulsesnap`; `mkvirtualenv ps --python=python3.12`; `pip install -r backend/requirements.txt`.
@@ -28,7 +28,7 @@ Production uses the account's MySQL: PA **Databases** tab → set a MySQL passwo
 Set via Django `init_command` (see 01). Verify: `sqlite3 db.sqlite3 'PRAGMA journal_mode;'` → `wal`. Note `-wal`/`-shm` sidecar files must live on the same local disk (home dir is fine).
 
 ## Cleanup cron (GitHub Actions)
-`.github/workflows/cleanup.yml`: daily `cron: '17 3 * * *'` + `workflow_dispatch`; `curl -fsS -X POST -H "X-Cron-Token: $CRON_TOKEN" $BASE_URL/api/cron/cleanup/`. Repo secrets: `CRON_TOKEN`, `BASE_URL`. **Primary on PA: the daily Scheduled Task** (Tasks tab, once daily): `cd ~/pulsesnap/backend && ~/.virtualenvs/ps/bin/python manage.py cleanup_old_screenshots` (reads `.env`; no HTTP token needed). The token endpoint + GitHub Actions workflow stay as an optional backup.
+`.github/workflows/cleanup.yml`: weekly `cron: '17 3 * * 0'` (Sunday 03:17 UTC) + `workflow_dispatch`; `curl -fsS -X POST -H "X-Cron-Token: $CRON_TOKEN" $BASE_URL/api/cron/cleanup/`. Repo secrets: `CRON_TOKEN`, `BASE_URL`. **Primary on PA: the Scheduled Task (weekly)** (Tasks tab, weekly): `cd ~/pulsesnap/backend && ~/.virtualenvs/ps/bin/python manage.py cleanup_old_screenshots` (reads `.env`; no HTTP token needed). The token endpoint + GitHub Actions workflow stay as an optional backup.
 
 ## Deploy updates
 `git pull && pip install -r requirements.txt && migrate && collectstatic` → Web tab **Reload**.

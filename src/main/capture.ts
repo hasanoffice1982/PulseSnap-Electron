@@ -3,40 +3,13 @@ import sharp from 'sharp';
 
 export const MAX_WIDTH = 1920;
 
-const pad = (n: number) => String(n).padStart(2, '0');
-let stampZone: string | undefined;
-/** IANA zone from the backend config (e.g. Asia/Dhaka); pill falls back to the machine zone if unset/invalid. */
-export function setStampZone(z?: string) { stampZone = z; }
-
-export function formatStamp(d: Date): string {
-  if (stampZone) {
-    try {
-      const p = Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone: stampZone, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' }).formatToParts(d).map((x) => [x.type, x.value]));
-      return `${p.year}-${p.month}-${p.day} ${p.hour}:${p.minute}:${p.second}`;
-    } catch { /* invalid zone: fall through */ }
-  }
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
-}
-
-/** Resize to <=1280 wide, burn a top-right timestamp pill, encode WebP q70. No Cloudinary transforms needed. */
-export async function processFrame(input: Buffer, when: Date, maxWidth: number = MAX_WIDTH, quality = 75): Promise<{ webp: Buffer; width: number; height: number }> {
-  const resized = await sharp(input).resize({ width: maxWidth, withoutEnlargement: true, kernel: 'lanczos3' }).toBuffer({ resolveWithObject: true });
-  const { width, height } = resized.info;
-  const text = formatStamp(when);
-  const fontSize = Math.round(16 * Math.max(1, width / 1280));
-  const pillW = Math.round(text.length * fontSize * 0.62 + 24);
-  const pillH = fontSize + 14;
-  const margin = 12;
-  const svg = Buffer.from(
-    `<svg xmlns="http://www.w3.org/2000/svg" width="${pillW}" height="${pillH}">
-       <rect width="${pillW}" height="${pillH}" rx="${pillH / 2}" fill="rgba(0,0,0,0.6)"/>
-       <text x="${pillW / 2}" y="${pillH / 2 + fontSize * 0.35}" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-weight="bold" font-size="${fontSize}" fill="#fff">${text}</text>
-     </svg>`);
-  const webp = await sharp(resized.data)
-    .composite([{ input: svg, left: Math.max(0, width - pillW - margin), top: margin }])
+/** Resize to <=maxWidth and encode WebP. Plain screenshot: no overlay (time comes from the stored captured_at); no Cloudinary transforms. */
+export async function processFrame(input: Buffer, maxWidth: number = MAX_WIDTH, quality = 75): Promise<{ webp: Buffer; width: number; height: number }> {
+  const { data, info } = await sharp(input)
+    .resize({ width: maxWidth, withoutEnlargement: true, kernel: 'lanczos3' })
     .webp({ quality })
-    .toBuffer();
-  return { webp, width, height };
+    .toBuffer({ resolveWithObject: true });
+  return { webp: data, width: info.width, height: info.height };
 }
 
 /** Primary display only (v1). */

@@ -1,4 +1,3 @@
-import { setStampZone } from './capture';
 import { RemoteConfig } from './api';
 import { grabPrimaryScreen, processFrame } from './capture';
 import { uploadWebp } from './uploader';
@@ -14,7 +13,7 @@ let timer: NodeJS.Timeout | null = null;
 let inFlight = false;
 const SAVE_DIR = process.env.PULSESNAP_SAVE_DIR || '';   // debug: keep local copies
 
-export const setConfig = (c: RemoteConfig) => { config = c; setStampZone(c.time_zone); };
+export const setConfig = (c: RemoteConfig) => { config = c; };
 export const getConfig = () => config;
 
 export function nextDelaySec(c: RemoteConfig): number {
@@ -30,7 +29,7 @@ export async function captureOnce(): Promise<void> {
   inFlight = true;
   try {
     const when = new Date();
-    const { webp } = await processFrame(await grabPrimaryScreen(), when, config?.capture_max_width, config?.webp_quality);
+    const { webp } = await processFrame(await grabPrimaryScreen(), config?.capture_max_width, config?.webp_quality);
     if (SAVE_DIR) {
       fs.mkdirSync(SAVE_DIR, { recursive: true });
       fs.writeFileSync(path.join(SAVE_DIR, `shot-${when.getTime()}.webp`), webp);

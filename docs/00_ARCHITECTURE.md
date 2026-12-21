@@ -9,7 +9,7 @@
  │          WebP q75        │ 3 upload binary ───────────────────────────────────▶│ image     │
  │ queue (local, retry)     │ 4 POST metadata▶│ /api/screenshots[/batch/]│        │           │
  └──────────────────────────┘                 │ MySQL (prod) / SQLite WAL (dev)  │        └───────────┘
-                                              │ /api/cron/cleanup/ ◀── GitHub Actions (daily)
+                                              │ /api/cron/cleanup/ ◀── GitHub Actions (weekly)
                                               └──────────────────────────┘
 ```
 Binaries never touch PythonAnywhere. Django stores only metadata.
@@ -32,7 +32,7 @@ Binaries never touch PythonAnywhere. Django stores only metadata.
 ## Limits to design around
 | Service | Limit | Mitigation |
 |---|---|---|
-| PythonAnywhere free | 1 web worker, CPU-seconds quota, outbound allowlist, 512 MB disk, no always-on tasks | Direct-to-Cloudinary upload, batch metadata, MySQL, PA daily scheduled task for cleanup (GitHub Actions optional backup) |
+| PythonAnywhere free | 1 web worker, CPU-seconds quota, outbound allowlist, 512 MB disk, no always-on tasks | Direct-to-Cloudinary upload, batch metadata, MySQL, PA scheduled task (weekly) for cleanup (GitHub Actions optional backup) |
 | Cloudinary free | storage/bandwidth credits, Admin API ~500 calls/h | Zero transformations, delete in batches of 100 |
 | SQLite (dev) / MySQL (prod) | SQLite single writer | WAL + `busy_timeout`; bulk_create for batches; MySQL via env `DB_ENGINE=mysql` |
 

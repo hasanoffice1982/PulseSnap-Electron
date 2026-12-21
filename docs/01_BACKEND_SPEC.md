@@ -49,7 +49,7 @@ Throttles: login 10/min, uploads/sign 30/h/user, batch 120/h/user.
 1. cutoff = now − `retention_days`.
 2. Loop: fetch 100 `(id, public_id)` with `captured_at < cutoff` ordered by id.
 3. `cloudinary.api.delete_resources(public_ids)`; on success `Screenshot.objects.filter(id__in=ids).delete()`; on Cloudinary failure keep rows, log, retry next run (exponential backoff on 429).
-4. Repeat until empty; print summary. Endpoint calls the same service function. On PythonAnywhere it is run by the daily Scheduled Task (`manage.py cleanup_old_screenshots`).
+4. Repeat until empty; print summary. Endpoint calls the same service function. On PythonAnywhere it is run by the Scheduled Task (weekly) (`manage.py cleanup_old_screenshots`).
 
 ## Settings essentials
 Env-driven (`SECRET_KEY`, `DEBUG`, `ALLOWED_HOSTS`, `CLOUDINARY_*`, `CRON_TOKEN`); `SECURE_SSL_REDIRECT`, HSTS, secure cookies in prod; structured logging; `CONN_MAX_AGE=0` for SQLite.

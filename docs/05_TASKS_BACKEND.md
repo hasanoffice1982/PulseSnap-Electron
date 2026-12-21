@@ -45,5 +45,5 @@ Prod security settings, throttles, permissions audit, `check --deploy`.
 `DB_ENGINE=mysql` settings, `requirements-mysql.txt`, docs. **Gate:** SQLite path still runs locally (admin + timeline); on PythonAnywhere run `migrate` against MySQL and re-do B6/B7/B9 gates there.
 
 ## B11 — PythonAnywhere deploy
-Follow `03_DEPLOYMENT_PA.md`; create MySQL DB, set the daily Scheduled Task for `cleanup_old_screenshots` (GitHub Actions cron optional backup).
+Follow `03_DEPLOYMENT_PA.md`; create MySQL DB, set the Scheduled Task (weekly) for `cleanup_old_screenshots` (GitHub Actions cron optional backup).
 **Gate:** live URL admin login in browser; manual `workflow_dispatch` run succeeds and logs show cleanup response.
