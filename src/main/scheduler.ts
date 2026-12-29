@@ -42,14 +42,13 @@ export async function captureOnce(): Promise<void> {
     const up = await uploadWebp(webp);
     enqueue({
       captured_at: when.toISOString(),
-      cloudinary_public_id: up.public_id,
-      image_url: up.secure_url,
+      object_key: up.object_key,
       file_size_kb: Math.max(1, Math.round(webp.length / 1024)),
       consent_version: read().consentVersion || '',
       tz_offset_min: -when.getTimezoneOffset(),
     });
     state.set({ lastCapture: when.toISOString() });
-    console.log(`[capture] ${(webp.length / 1024).toFixed(1)} KB uploaded ${up.public_id}`);
+    console.log(`[capture] ${(webp.length / 1024).toFixed(1)} KB uploaded ${up.object_key}`);
   } catch (e) {
     console.warn('[capture] failed:', (e as Error).message);
   } finally {
@@ -59,7 +58,7 @@ export async function captureOnce(): Promise<void> {
 
 function schedule(elapsedMs = 0): void {
   if (timer) clearTimeout(timer);
-  const sec = config ? nextDelaySec(config) : 20;
+  const sec = config ? nextDelaySec(config) : 5;
   // The interval is start-to-start: subtract the time the capture + upload just took.
   const waitMs = Math.max(1000, sec * 1000 - elapsedMs);
   timer = setTimeout(async () => { const t0 = Date.now(); await captureOnce(); schedule(Date.now() - t0); }, waitMs);

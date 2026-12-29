@@ -16,10 +16,8 @@ export interface RemoteConfig {
   texts?: Record<string, string>;
 }
 
-export interface UploadSignature {
-  cloud_name: string; api_key: string; timestamp: number; signature: string;
-  folder: string; allowed_formats: string; expires_at: number;
-}
+export interface UploadSlot { object_key: string; url: string }
+export interface UploadSlots { storage: 'r2'; content_type: string; expires_at: number; uploads: UploadSlot[] }
 
 export class ApiError extends Error {
   constructor(public status: number, msg: string) { super(msg); }
@@ -45,5 +43,5 @@ export const login = (username: string, password: string) =>
   call<{ token: string; user_id: number; username: string }>('POST', '/api/auth/login/', { username, password }, false);
 export const getPublicTexts = () => call<{ texts: Record<string, string> }>('GET', '/api/texts/', undefined, false);
 export const getConfig = () => call<RemoteConfig>('GET', '/api/config/');
-export const signUpload = () => call<UploadSignature>('POST', '/api/uploads/sign/');
+export const signUploads = (count: number) => call<UploadSlots>('POST', '/api/uploads/sign/', { storage: 'r2', count });
 export const postBatch = (items: QueueItem[]) => call<{ received: number }>('POST', '/api/screenshots/batch/', items);

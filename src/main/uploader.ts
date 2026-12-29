@@ -1,39 +1,34 @@
-import { signUpload, UploadSignature } from './api';
+import { signUploads, UploadSlot } from './api';
 
-let cached: UploadSignature | null = null;
+// Presigned PUT URLs come from Django in batches (one sign call covers many captures at a 5 s interval).
+const SLOTS_PER_REQUEST = 60;
+const EXPIRY_MARGIN_SEC = 120;
 
-async function signature(): Promise<UploadSignature> {
+let pool: UploadSlot[] = [];
+let poolExpiresAt = 0;
+let contentType = 'image/webp';
+
+async function takeSlot(): Promise<UploadSlot> {
   const now = Math.floor(Date.now() / 1000);
-  // Reuse for up to ~55 min (Cloudinary accepts timestamps for 1 h).
-  if (cached && now < cached.timestamp + 55 * 60) return cached;
-  cached = await signUpload();
-  return cached;
+  if (!pool.length || now > poolExpiresAt - EXPIRY_MARGIN_SEC) {
+    const r = await signUploads(SLOTS_PER_REQUEST);
+    pool = r.uploads; poolExpiresAt = r.expires_at; contentType = r.content_type;
+  }
+  return pool.shift()!;
 }
 
-export interface UploadResult { public_id: string; secure_url: string; bytes: number }
+export interface UploadResult { object_key: string; bytes: number }
 
 export async function uploadWebp(webp: Buffer): Promise<UploadResult> {
-  let sig = await signature();
   for (let attempt = 0; attempt < 2; attempt++) {
-    const form = new FormData();
-    form.append('file', new Blob([new Uint8Array(webp)], { type: 'image/webp' }), 'shot.webp');
-    form.append('api_key', sig.api_key);
-    form.append('timestamp', String(sig.timestamp));
-    form.append('signature', sig.signature);
-    form.append('folder', sig.folder);
-    form.append('allowed_formats', sig.allowed_formats);
-    const res = await fetch(`https://api.cloudinary.com/v1_1/${sig.cloud_name}/image/upload`, {
-      method: 'POST', body: form, signal: AbortSignal.timeout(60000),
+    const slot = await takeSlot();
+    const res = await fetch(slot.url, {
+      method: 'PUT', body: new Uint8Array(webp), headers: { 'Content-Type': contentType }, signal: AbortSignal.timeout(60000),
     });
-    if (res.ok) {
-      const j: any = await res.json();
-      return { public_id: j.public_id, secure_url: j.secure_url, bytes: j.bytes };
-    }
-    const err: any = await res.json().catch(() => ({}));
-    if (attempt === 0 && /signature|timestamp|stale/i.test(err?.error?.message || '')) {
-      cached = null; sig = await signature(); continue;   // refresh a stale signature once
-    }
-    throw new Error(`Cloudinary upload failed: ${res.status} ${err?.error?.message || ''}`);
+    if (res.ok) return { object_key: slot.object_key, bytes: webp.length };
+    // 403 = expired/invalid signature (e.g. clock change): drop the pool and retry once with fresh URLs.
+    if (attempt === 0 && res.status === 403) { pool = []; continue; }
+    throw new Error(`R2 upload failed: ${res.status}`);
   }
   throw new Error('unreachable');
 }

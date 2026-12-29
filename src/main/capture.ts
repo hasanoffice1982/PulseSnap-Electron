@@ -1,10 +1,10 @@
 import { desktopCapturer, screen } from 'electron';
 import sharp from 'sharp';
 
-export const MAX_WIDTH = 1920;
+export const MAX_WIDTH = 1280;
 
-/** Resize to <=maxWidth and encode WebP. Plain screenshot: no overlay (time comes from the stored captured_at); no Cloudinary transforms. */
-export async function processFrame(input: Buffer, maxWidth: number = MAX_WIDTH, quality = 75): Promise<{ webp: Buffer; width: number; height: number }> {
+/** Resize to <=maxWidth and encode WebP. Plain screenshot: no overlay (time comes from the stored captured_at). */
+export async function processFrame(input: Buffer, maxWidth: number = MAX_WIDTH, quality = 70): Promise<{ webp: Buffer; width: number; height: number }> {
   const { data, info } = await sharp(input)
     .resize({ width: maxWidth, withoutEnlargement: true, kernel: 'lanczos3' })
     .webp({ quality })

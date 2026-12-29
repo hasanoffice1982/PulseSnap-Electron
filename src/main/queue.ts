@@ -22,7 +22,7 @@ export async function flush(): Promise<void> {
     while (size() > 0) {
       const q = read().queue || [];
       const batch = q.slice(0, BATCH_MAX);
-      await postBatch(batch);            // server is idempotent on cloudinary_public_id
+      await postBatch(batch);            // server is idempotent on object_key
       const rest = (read().queue || []).slice(batch.length);
       write({ queue: rest });
       state.set({ queued: rest.length, online: true });
