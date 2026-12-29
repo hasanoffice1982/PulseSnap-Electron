@@ -1,7 +1,6 @@
 name: Build installers
 on:
-  push:
-    tags: ['v*']
+  # Installers are built locally on the Mac and copied over. Run this by hand from the Actions tab if ever needed.
   workflow_dispatch:
 permissions:
   contents: write
