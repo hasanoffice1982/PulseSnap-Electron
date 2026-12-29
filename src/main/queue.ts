@@ -41,6 +41,10 @@ export async function flush(): Promise<void> {
 
 /** Every 30 s; after failures back off exponentially (max 5 min) with jitter. */
 export function startQueue(): void {
+  // Items queued by versions that uploaded to Cloudinary (no object_key) can never be accepted any more: drop them.
+  const q = read().queue || [];
+  const kept = q.filter((i) => !!i.object_key);
+  if (kept.length !== q.length) write({ queue: kept });
   state.set({ queued: size() });
   const tick = async () => {
     await flush();

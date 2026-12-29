@@ -16,9 +16,7 @@ export interface Persisted {
 
 export interface QueueItem {
   captured_at: string;
-  object_key?: string;            // R2
-  cloudinary_public_id?: string;  // legacy items queued by older versions
-  image_url?: string;
+  object_key: string;             // R2 object key
   file_size_kb: number;
   consent_version: string;
   tz_offset_min: number;
