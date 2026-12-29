@@ -1,7 +1,7 @@
 import { signUploads, UploadSlot } from './api';
 
 // Presigned PUT URLs come from Django in batches (one sign call covers many captures at a 5 s interval).
-const SLOTS_PER_REQUEST = 60;
+const SLOTS_PER_REQUEST = 100;
 const EXPIRY_MARGIN_SEC = 120;
 
 let pool: UploadSlot[] = [];

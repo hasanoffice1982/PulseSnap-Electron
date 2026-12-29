@@ -23,7 +23,7 @@ const buildUrl = readJson(path.join(__dirname, '..', 'build-config.json')).apiUr
 const userUrl = readJson(path.join(app.getPath('userData'), 'config.json')).apiUrl;
 export const API_URL = (env.PULSESNAP_API_URL || userUrl || buildUrl || 'http://127.0.0.1:8000').replace(/\/+$/, '');
 export const CONFIG_REFRESH_MS = 2 * 60 * 1000;
-export const BATCH_FLUSH_MS = 30 * 1000;
+export const BATCH_FLUSH_MS = 15 * 1000;
 export const BATCH_MAX = 100;
 export const IS_DEV = !!env.PULSESNAP_DEV;
 /** Debug hook: when set, a Chrome DevTools port is opened so the real app can be inspected. */
